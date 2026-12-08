@@ -235,6 +235,10 @@ from{transform:translateX(0);}to{transform:translateX(-50%);}
     border: 1px solid var(--line);
     border-radius: var(--r-md);
     padding: 28px 22px;
+    // La grilla base viene centrada (asi se ve /equipo). Aca las tarjetas van alineadas a la
+    // izquierda, que es como esta disenada la seccion Equipo de Sobre nosotros.
+    align-items: flex-start;
+    text-align: left;
     transition: transform 0.25s ease, box-shadow 0.25s ease, border-color 0.25s ease;
 }
 
