@@ -38,6 +38,24 @@ class SaleOrder(models.Model):
         string="Estimación editable",
         compute="_compute_estimation_is_editable",
     )
+    estimation_available = fields.Boolean(
+        string="Estimación habilitada en la compañía",
+        compute="_compute_estimation_available",
+    )
+
+    @api.depends("company_id.sale_estimation_enabled")
+    def _compute_estimation_available(self):
+        """Lee el flag de la compañía con `sudo`.
+
+        La compañía de la cotización no tiene por qué ser una de las del
+        usuario que la mira (un vendedor multiempresa con una sola compañía
+        activa), y la regla de registro de `res.company` filtra por eso. El
+        flag no es un dato sensible: es si la función existe o no.
+        """
+        for orden in self:
+            orden.estimation_available = (
+                orden.company_id.sudo().sale_estimation_enabled
+            )
 
     @api.depends("state")
     def _compute_estimation_is_editable(self):

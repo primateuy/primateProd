@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <record id="res_config_settings_view_form" model="ir.ui.view">
+        <field name="name">res.config.settings.view.form.inherit.primate.estimation</field>
+        <field name="model">res.config.settings</field>
+        <field name="inherit_id" ref="sale.res_config_settings_view_form"/>
+        <field name="arch" type="xml">
+            <block name="quotation_order_setting_container" position="inside">
+                <setting id="primate_sale_estimation_setting"
+                         company_dependent="1"
+                         string="Estimación en la cotización"
+                         help="Agrega la pestaña de estimación interna, donde se arma el precio antes de cotizar">
+                    <field name="sale_estimation_enabled"/>
+                </setting>
+            </block>
+        </field>
+    </record>
+
+</odoo>

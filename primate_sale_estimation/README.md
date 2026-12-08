@@ -79,6 +79,32 @@ estimadas en Contabilidad en lo que va del año".
 Desde la pestaña también está el botón **Ver reporte de estimación**, que abre
 el mismo reporte filtrado en esa cotización.
 
+## Quién lo ve y dónde
+
+Dos guardas, porque resuelven cosas distintas:
+
+* **Un flag por compañía**, en *Ventas › Ajustes › «Estimación en la cotización»*
+  (`res.company.sale_estimation_enabled`). Arranca **apagado**. Es lo que
+  permite que una compañía del mismo entorno no tenga la función, y por eso es
+  un campo de `res.company` y no un `ir.config_parameter`: los parámetros de
+  sistema son globales.
+* **Un grupo**, *Estimación*, dentro del privilegio «Estimación y propuesta» de
+  la ficha del usuario. `primate_sale_proposal` agrega el segundo grupo del
+  mismo privilegio, así que en la ficha se ve como un único desplegable:
+  estimación, propuesta (que incluye estimación) o nada.
+
+Los grupos de Odoo son globales, no por compañía: por eso hacen falta los dos.
+
+Un vendedor sin el grupo conserva **lectura** sobre las líneas de estimación.
+No es un descuido: `estimation_total` y `estimation_summary` se calculan al
+abrir cualquier cotización, y sin lectura eso sería un `AccessError` en la
+cotización entera. La pestaña no se le muestra igual.
+
+Al actualizar el módulo, `migrations/19.0.1.1.0/post-migrate.py` repone el
+estado anterior: le da el grupo a quien ya era vendedor y prende el flag **sólo
+en las compañías que ya tienen estimaciones cargadas**. Revisá después quién
+quedó con el grupo: el script es conservador a propósito.
+
 ## Modelos
 
 | Modelo | Qué es |

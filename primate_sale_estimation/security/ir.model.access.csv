@@ -1,5 +1,5 @@
 id,name,model_id:id,group_id:id,perm_read,perm_write,perm_create,perm_unlink
-access_sale_estimation_line_salesman,sale.estimation.line vendedor,model_sale_estimation_line,sales_team.group_sale_salesman,1,1,1,1
-access_sale_estimation_line_manager,sale.estimation.line responsable,model_sale_estimation_line,sales_team.group_sale_manager,1,1,1,1
-access_sale_order_template_estimation_line_salesman,sale.order.template.estimation.line vendedor,model_sale_order_template_estimation_line,sales_team.group_sale_salesman,1,0,0,0
-access_sale_order_template_estimation_line_manager,sale.order.template.estimation.line responsable,model_sale_order_template_estimation_line,sales_team.group_sale_manager,1,1,1,1
+access_sale_estimation_line_salesman,sale.estimation.line vendedor (solo lectura),model_sale_estimation_line,sales_team.group_sale_salesman,1,0,0,0
+access_sale_estimation_line_estimation,sale.estimation.line estimación,model_sale_estimation_line,primate_sale_estimation.group_sale_estimation,1,1,1,1
+access_sale_order_template_estimation_line_salesman,sale.order.template.estimation.line vendedor (solo lectura),model_sale_order_template_estimation_line,sales_team.group_sale_salesman,1,0,0,0
+access_sale_order_template_estimation_line_estimation,sale.order.template.estimation.line estimación,model_sale_order_template_estimation_line,primate_sale_estimation.group_sale_estimation,1,1,1,1

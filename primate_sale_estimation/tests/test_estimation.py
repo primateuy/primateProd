@@ -185,3 +185,32 @@ class TestSaleEstimation(TransactionCase):
         self.assertEqual(
             orden.estimation_line_ids.component_product_id, self.componente_crm
         )
+
+    # --- Disponibilidad por compania --------------------------------------
+
+    def test_estimacion_disponible_segun_la_compania(self):
+        """El flag es por compañía, no global: cada una decide por su cuenta.
+
+        Sólo gobierna la vista — la estimación no es un dato que se le mande
+        al cliente —, pero es lo que evita que la pestaña aparezca en una
+        compañía que no la pidió.
+        """
+        otra = self.env["res.company"].create({"name": "Compañía sin estimación"})
+        self.env.company.sale_estimation_enabled = True
+        orden_otra = self.env["sale.order"].create({
+            "partner_id": self.partner.id,
+            "company_id": otra.id,
+        })
+
+        self.assertTrue(self.order.estimation_available)
+        self.assertFalse(orden_otra.estimation_available)
+
+    def test_plantilla_sin_compania_usa_la_activa(self):
+        """Una plantilla sin compañía sirve a todas: manda la compañía activa."""
+        self.env.company.sale_estimation_enabled = True
+        plantilla = self.env["sale.order.template"].create({
+            "name": "Plantilla sin compañía",
+            "company_id": False,
+        })
+
+        self.assertTrue(plantilla.estimation_available)

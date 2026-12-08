@@ -84,6 +84,6 @@
               parent="sale.menu_sale_report"
               action="action_sale_estimation_line_report"
               sequence="25"
-              groups="sales_team.group_sale_salesman"/>
+              groups="primate_sale_estimation.group_sale_estimation"/>
 
 </odoo>
