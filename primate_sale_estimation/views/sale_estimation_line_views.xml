@@ -1,0 +1,89 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <!-- Reporte interno: la estimacion vista por componente o por recurso -->
+
+    <record id="view_sale_estimation_line_list" model="ir.ui.view">
+        <field name="name">sale.estimation.line.list</field>
+        <field name="model">sale.estimation.line</field>
+        <field name="arch" type="xml">
+            <list string="Líneas de estimación" create="false">
+                <field name="order_id"/>
+                <field name="component_product_id"/>
+                <field name="name"/>
+                <field name="target_product_id"/>
+                <field name="quantity" sum="Cantidad"/>
+                <field name="uom_id"/>
+                <field name="price_unit"/>
+                <field name="price_subtotal" sum="Subtotal"/>
+                <field name="currency_id" column_invisible="True"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_sale_estimation_line_pivot" model="ir.ui.view">
+        <field name="name">sale.estimation.line.pivot</field>
+        <field name="model">sale.estimation.line</field>
+        <field name="arch" type="xml">
+            <pivot string="Estimación" sample="1">
+                <field name="component_product_id" type="row"/>
+                <field name="target_product_id" type="col"/>
+                <field name="quantity" type="measure"/>
+                <field name="price_subtotal" type="measure"/>
+            </pivot>
+        </field>
+    </record>
+
+    <record id="view_sale_estimation_line_search" model="ir.ui.view">
+        <field name="name">sale.estimation.line.search</field>
+        <field name="model">sale.estimation.line</field>
+        <field name="arch" type="xml">
+            <search string="Estimación">
+                <field name="order_id"/>
+                <field name="component_product_id"/>
+                <field name="target_product_id"/>
+                <field name="name"/>
+                <filter name="filter_draft"
+                        string="Sin confirmar"
+                        domain="[('order_state', 'in', ['draft', 'sent'])]"/>
+                <group>
+                    <filter name="group_by_order"
+                            string="Cotización"
+                            context="{'group_by': 'order_id'}"/>
+                    <filter name="group_by_component"
+                            string="Componente"
+                            context="{'group_by': 'component_product_id'}"/>
+                    <filter name="group_by_target"
+                            string="Producto destino"
+                            context="{'group_by': 'target_product_id'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="action_sale_estimation_line_report" model="ir.actions.act_window">
+        <field name="name">Estimaciones</field>
+        <field name="res_model">sale.estimation.line</field>
+        <field name="view_mode">list,pivot</field>
+        <field name="search_view_id" ref="view_sale_estimation_line_search"/>
+        <field name="context">{'search_default_group_by_component': 1}</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">
+                Todavía no hay líneas de estimación
+            </p>
+            <p>
+                La estimación se carga en la pestaña «Estimación» de cada
+                cotización. Acá se puede ver consolidada, agrupada por
+                componente o por producto destino.
+            </p>
+        </field>
+    </record>
+
+    <menuitem id="menu_sale_estimation_report"
+              name="Estimaciones"
+              parent="sale.menu_sale_report"
+              action="action_sale_estimation_line_report"
+              sequence="25"
+              groups="sales_team.group_sale_salesman"/>
+
+</odoo>
