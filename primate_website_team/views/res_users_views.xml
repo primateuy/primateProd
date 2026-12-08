@@ -1,0 +1,64 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <!-- Pestaña "Sitio web" en Preferencias (menú del avatar → Mi perfil).
+         La visibilidad va por invisible y no por groups=: res.users.get_view() renderiza esta
+         vista como SUPERUSER, así que un groups="..." no filtraría nada. -->
+    <record id="res_users_view_form_preferences_website_team" model="ir.ui.view">
+        <field name="name">res.users.preferences.form.website.team</field>
+        <field name="model">res.users</field>
+        <field name="inherit_id" ref="hr.res_users_view_form_preferences"/>
+        <field name="arch" type="xml">
+
+            <xpath expr="//group[@name='other_preferences']" position="inside">
+                <field name="website_team_can_edit" invisible="1"/>
+            </xpath>
+
+            <xpath expr="//page[@name='private_information']" position="after">
+                <page name="website_team" string="Sitio web"
+                      invisible="not website_team_can_edit">
+                    <div class="alert alert-info" role="status">
+                        Esto es lo que se publica de vos en la página de
+                        <a href="/sobre-nosotros" target="_blank">Equipo</a>. Cargar los datos no los
+                        publica: aparecen solo si <b>Publicar en el sitio</b> está activo y además
+                        el dato está marcado en <b>Qué se publica</b>. Todo arranca apagado.
+                    </div>
+                    <group>
+                        <group string="Publicación">
+                            <field name="website_team_published" widget="boolean_toggle"/>
+                            <field name="website_team_url" widget="url" readonly="1"
+                                   invisible="not website_team_published"/>
+                        </group>
+                        <group string="Qué se publica">
+                            <field name="website_team_show_photo"/>
+                            <field name="website_team_show_role"/>
+                            <field name="website_team_show_bio"/>
+                            <field name="website_team_show_email"/>
+                            <field name="website_team_show_socials"/>
+                        </group>
+                    </group>
+                    <group string="Datos del sitio">
+                        <field name="website_team_role"
+                               placeholder="Ej. Consultora funcional Odoo"/>
+                        <field name="website_team_bio"
+                               placeholder="Una o dos líneas de presentación."/>
+                    </group>
+                    <group string="Redes">
+                        <field name="website_team_linkedin" widget="url"
+                               placeholder="https://www.linkedin.com/in/usuario"/>
+                        <field name="website_team_github" widget="url"
+                               placeholder="https://github.com/usuario"/>
+                        <field name="website_team_x" widget="url"
+                               placeholder="https://x.com/usuario"/>
+                    </group>
+                    <div class="text-muted">
+                        La foto y el email que se muestran son los de tu perfil
+                        (<b>Foto</b> y <b>Email laboral</b>, arriba en esta misma ventana).
+                    </div>
+                </page>
+            </xpath>
+
+        </field>
+    </record>
+
+</odoo>

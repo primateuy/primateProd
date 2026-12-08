@@ -12,6 +12,8 @@
                         Los datos de esta pestaña se pueden cargar siempre; cargarlos no los
                         publica. Aparecen en el sitio solo si <b>Publicar en el sitio</b> está
                         activo y además el dato está marcado en <b>Qué se publica</b>.
+                        Con el permiso <b>Equipo en el sitio web: Gestionar mi ficha del equipo</b>,
+                        el propio empleado edita esto desde sus Preferencias.
                     </div>
                     <group>
                         <group string="Publicación">
