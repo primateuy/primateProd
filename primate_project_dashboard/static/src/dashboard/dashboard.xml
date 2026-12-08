@@ -3,10 +3,24 @@
 
 	<t t-name="primate_project_dashboard.ProjectDashboard">
 		<Layout className="'o_primate_dashboard'">
-			<div class="o_primate_dashboard_content p-3">
+			<!-- El tema moderno cubre también el header: la clase va en el contenedor. -->
+			<div class="o_primate_dashboard_content p-3"
+				t-att-class="{ 'o_ppd_modern': state.view === 'modern' }">
 				<div class="d-flex flex-wrap align-items-center justify-content-between mb-3">
 					<h1 class="o_primate_dashboard_title mb-0">Executive Dashboard</h1>
 					<div class="d-flex flex-wrap gap-2 align-items-center">
+						<!-- Sobre un dashboard roto no se ofrece cambiar de vista. -->
+						<div t-if="!state.error" class="o_primate_view_switch btn-group btn-group-sm"
+							role="group" aria-label="Dashboard view">
+							<t t-foreach="views" t-as="view" t-key="view.value">
+								<button type="button" class="btn"
+									t-att-class="state.view === view.value ? 'btn-primary' : 'btn-outline-secondary'"
+									t-att-aria-pressed="state.view === view.value ? 'true' : 'false'"
+									t-att-data-view="view.value"
+									t-on-click="() => this.onViewChange(view.value)"
+									t-esc="view.label"/>
+							</t>
+						</div>
 						<select class="form-select form-select-sm w-auto"
 							t-att-title="periodTooltip"
 							t-on-change="(ev) => this.onFilterChange('period', ev.target.value)">
@@ -51,7 +65,8 @@
 									t-esc="partner.name"/>
 							</t>
 						</select>
-						<button class="btn btn-sm"
+						<!-- data-filter: el tour engancha por acá, no por el texto, que depende del idioma. -->
+						<button class="btn btn-sm" data-filter="only_at_risk"
 							t-att-class="state.filters.only_at_risk ? 'btn-danger' : 'btn-outline-secondary'"
 							t-on-click="onToggleAtRisk">
 							At risk only
@@ -74,26 +89,7 @@
 					</div>
 				</t>
 				<t t-else="">
-					<KpiCards kpis="state.data.kpis" config="state.data.config"/>
-
-					<h2 class="o_primate_section_title mt-4 mb-2">Status by project</h2>
-					<ProjectTable projects="state.rows" config="state.data.config"
-						onOpenProject.bind="openProject"/>
-					<div t-if="hasMoreRows" class="text-center mt-2">
-						<button class="btn btn-sm btn-outline-secondary" t-on-click="loadMore"
-							t-att-disabled="state.loadingMore">
-							<span>Load more</span>
-							<span class="ms-1" t-esc="'(' + state.rows.length + '/' + state.data.projects_total + ')'"/>
-						</button>
-					</div>
-
-					<h2 class="o_primate_section_title mt-4 mb-2">Workload by area</h2>
-					<AreaCards areas="state.data.areas" onOpenTasks.bind="openAreaTasks"/>
-
-					<h2 class="o_primate_section_title mt-4 mb-2">Alerts</h2>
-					<AlertsPanel alerts="state.data.alerts" total="state.data.alerts_total"
-						onOpenRecord.bind="openAlertRecord"
-						onSnooze.bind="snoozeAlert"/>
+					<t t-component="viewComponent" t-props="viewProps"/>
 				</t>
 			</div>
 		</Layout>

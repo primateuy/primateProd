@@ -1,0 +1,89 @@
+// KPIs de la vista moderna: badge pastel con ícono, label chico y número grande.
+// Sólo consume tokens de modern_theme.scss, así que el oscuro no necesita nada propio.
+
+$ppd-health-tokens: (on_track: on-track, at_risk: at-risk, critical: critical);
+
+.o_primate_dashboard .o_ppd_modern {
+	.o_ppd_kpi_row {
+		display: grid;
+		gap: var(--ppd-gap);
+		// Hasta 1199px: tantas por fila como entren sin apretar el número (tres, dos, una).
+		grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr));
+	}
+
+	// Desde 1200px, todos los KPIs en una sola fila.
+	@media (min-width: 1200px) {
+		.o_ppd_kpi_row {
+			grid-template-columns: none;
+			grid-auto-columns: minmax(0, 1fr);
+			grid-auto-flow: column;
+		}
+	}
+
+	// Cada card decide por su propio ancho: con cinco KPIs a 1200px el número no entra al
+	// lado del badge, y ahí el badge sube. Todas las cards de la fila miden lo mismo, así
+	// que la decisión es la misma para las cinco.
+	.o_ppd_kpi {
+		container-type: inline-size;
+		min-width: 0;
+	}
+
+	.o_ppd_kpi_inner {
+		display: flex;
+		align-items: center;
+		gap: 0.875rem;
+	}
+
+	@container (max-width: 14rem) {
+		.o_ppd_kpi_inner {
+			flex-direction: column;
+			align-items: flex-start;
+			gap: 0.625rem;
+		}
+	}
+
+	.o_ppd_kpi_badge {
+		flex: 0 0 auto;
+		display: inline-flex;
+		align-items: center;
+		justify-content: center;
+		width: 2.75rem;
+		height: 2.75rem;
+		border-radius: 0.75rem;
+		font-size: 1.15rem;
+		color: var(--ppd-swatch);
+		background-color: color-mix(in srgb, var(--ppd-swatch) var(--ppd-tint), var(--ppd-card-bg));
+	}
+
+	.o_ppd_kpi_body {
+		min-width: 0;
+	}
+
+	.o_ppd_kpi_label {
+		overflow: hidden;
+		font-size: var(--ppd-label-size);
+		color: var(--ppd-text-secondary);
+		text-overflow: ellipsis;
+		white-space: nowrap;
+	}
+
+	.o_ppd_kpi_value {
+		font-size: var(--ppd-kpi-value-size);
+		font-weight: var(--ppd-weight-bold);
+		font-variant-numeric: tabular-nums;
+		line-height: 1.2;
+		color: var(--ppd-text-primary);
+		white-space: nowrap;
+	}
+
+	// Color del número cuando el KPI expresa salud; el del badge lo fija .o_ppd_color_*.
+	@each $tone, $token in $ppd-health-tokens {
+		.o_ppd_kpi_value.o_ppd_tone_#{$tone} {
+			color: var(--ppd-health-#{$token}-text);
+		}
+	}
+
+	.o_ppd_kpi_value.o_ppd_tone_muted {
+		color: var(--ppd-text-secondary);
+	}
+}

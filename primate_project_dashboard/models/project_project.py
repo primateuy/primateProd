@@ -187,6 +187,25 @@ class ProjectProject(models.Model):
 				return value_from + (value_to - value_from) * ratio
 		return points[-1][1]
 
+	@api.model
+	def _primate_plan_is_usable(self, planned_milestones):
+		"""¿La secuencia de hitos describe una curva que se puede dibujar?
+
+		Se pide lo mínimo: porcentajes dentro de 0-100 y que no retrocedan con la fecha.
+		Un plan que baja daría un "avance planificado" decreciente, que es un número
+		engañoso; ante eso se prefiere el plan aproximado, que al menos se muestra
+		rotulado como aproximado.
+		"""
+		anterior = None
+		for milestone in planned_milestones:
+			progreso = milestone["planned_progress"]
+			if not 0.0 <= progreso <= 100.0:
+				return False
+			if anterior is not None and progreso < anterior:
+				return False
+			anterior = progreso
+		return True
+
 	def _primate_progress_planned_map(self, milestone_map=None, today=None):
 		"""{project_id: (avance planificado, plan aproximado, plan cargado)}.
 
@@ -211,7 +230,17 @@ class ProjectProject(models.Model):
 				for milestone in milestone_map.get(project._origin.id, [])
 				if milestone["deadline"] and milestone["planned_progress"]
 			]
-			has_plan = bool(project.date_start and project.date and len(planned_milestones) >= 2)
+			# Un plan inconsistente NO se le reprocha al usuario bloqueándole el guardado
+			# del hito: el dashboard lo detecta acá y cae en el plan aproximado, que ya es
+			# un estado de primera clase y que el front rotula como tal. Antes esto se
+			# imponía con dos constrains sobre project.milestone; un módulo de lectura no
+			# tiene por qué dictarle a nadie en qué orden carga sus hitos.
+			plan_utilizable = self._primate_plan_is_usable(planned_milestones)
+			has_plan = bool(
+				project.date_start and project.date
+				and len(planned_milestones) >= 2
+				and plan_utilizable
+			)
 			if has_plan:
 				points = [(project.date_start, 0.0)]
 				points += [(m["deadline"], m["planned_progress"]) for m in planned_milestones]
@@ -273,8 +302,81 @@ class ProjectProject(models.Model):
 		return domain
 
 	def _primate_can_read_timesheets(self):
-		"""Un usuario sin acceso a las líneas analíticas no tiene el dato, no tiene un cero."""
-		return self.env["account.analytic.line"].has_access("read")
+		"""¿El usuario ve TODAS las horas cargadas de estos proyectos?
+
+		Mismo problema que con las líneas de venta: `has_access` mira la ACL del MODELO y
+		el grupo "Usuario: solo sus hojas de horas" pasa esa ACL, pero la record rule
+		`account.analytic.line.timesheet.user` le tapa las horas de sus compañeros.
+
+		Sin este chequeo el PM veía las horas consumidas del proyecto contando SOLO las
+		suyas, presentadas como el total. No reventaba —acá todo pasa por `_read_group`,
+		que filtra en silencio— y por eso es más peligroso que el AccessError: un número
+		incompleto que se lee como completo.
+
+		Se compara por COUNT y no trayendo los registros: un proyecto con años de horas
+		cargadas puede tener miles de líneas y no hay por qué materializarlas para saber
+		si falta alguna.
+		"""
+		Line = self.env["account.analytic.line"]
+		if not Line.has_access("read"):
+			return False
+		if not self.ids:
+			return True
+		domain = self._primate_timesheet_domain()
+		# OJO CON EL sudo(): no solo saltea las reglas de grupo, también la regla GLOBAL de
+		# multi-compañía. Comparando contra un sudo pelado, en una base con varias compañías
+		# cualquier usuario normal daba "visibilidad parcial" solo por no ver las líneas de
+		# otra compañía, y el dashboard le escondía datos que sí le corresponden. El lado
+		# sudo se acota a las mismas compañías del usuario, así lo único que puede diferir
+		# son las reglas por grupo, que es lo que se quiere detectar.
+		return Line.search_count(domain) == Line.sudo().search_count(
+			domain + self._primate_company_domain()
+		)
+
+	def _primate_company_domain(self):
+		"""Recorta al universo de compañías del usuario.
+
+		Se usa del lado `sudo()` de los chequeos de visibilidad: sin esto el sudo ve
+		también las otras compañías y la comparación acusa de "parcial" lo que en realidad
+		es el aislamiento normal de multi-compañía.
+		"""
+		return ["|", ("company_id", "=", False), ("company_id", "in", self.env.companies.ids)]
+
+	def _primate_sale_lines_involved(self):
+		"""Todas las líneas de venta que entran en el cálculo, vistas SIN restricciones.
+
+		Son dos conjuntos y se unen: las que apuntan al proyecto por `project_id` -las que
+		agrupa el cálculo- y las que el proyecto apunta por `sale_line_id`. Se hacen dos
+		búsquedas en vez de un dominio con OR para no equivocar la precedencia.
+		"""
+		Line = self.env["sale.order.line"].sudo()
+		# Acotado a las compañías del usuario: ver `_primate_company_domain`.
+		por_proyecto = Line.search(self._primate_sale_line_domain() + self._primate_company_domain())
+		apuntadas = self.sudo().mapped("sale_line_id").filtered(
+			lambda line: not line.company_id or line.company_id in self.env.companies
+		)
+		return por_proyecto | apuntadas
+
+	def _primate_can_read_sale_lines(self):
+		"""¿El usuario ve TODAS las líneas de venta que entran en el cálculo?
+
+		No alcanza con `has_access`: eso mira la ACL del MODELO y una record rule puede
+		negar registros concretos igual. El grupo de ventas "Solo documentos propios" es
+		exactamente ese caso — pasa la ACL y después la regla `Personal Order Lines` tapa
+		las líneas de órdenes ajenas.
+
+		Con visibilidad parcial la respuesta correcta NO es sumar lo que se ve: sería un
+		número más chico presentado como si fuera el total. Es "sin dato", el mismo
+		criterio que el módulo aplica cuando falta el permiso entero.
+		"""
+		Line = self.env["sale.order.line"]
+		if not Line.has_access("read"):
+			return False
+		involved = self._primate_sale_lines_involved()
+		if not involved:
+			return True
+		visibles = Line.browse(involved.ids)._filtered_access("read")
+		return len(visibles) == len(involved)
 
 	def _primate_consumed_hours_map(self, date_from=None, date_to=None):
 		if not self.ids:
@@ -318,10 +420,17 @@ class ProjectProject(models.Model):
 		KPIs del portafolio.
 		"""
 		candidates = defaultdict(list)
+		# Se leen SOLO las líneas que el usuario puede leer de verdad. Antes se accedía a
+		# `line.state` sin filtrar y una línea negada por una record rule tiraba AccessError,
+		# que se comía la carga entera del dashboard.
+		legibles = self.sudo().mapped("sale_line_id")
+		legibles = self.env["sale.order.line"].browse(legibles.ids)._filtered_access("read")
 		for project in self:
 			project_id = project._origin.id
 			line = project.sale_line_id
-			if not project_id or not line or line.state != "sale" or line.project_id:
+			if not project_id or not line or line not in legibles:
+				continue
+			if line.state != "sale" or line.project_id:
 				continue
 			candidates[line].append(project_id)
 		orphans = {}
@@ -348,7 +457,7 @@ class ProjectProject(models.Model):
 		"""
 		if not self.ids:
 			return {}
-		if not self.env["sale.order.line"].has_access("read"):
+		if not self._primate_can_read_sale_lines():
 			return dict.fromkeys(self.ids, None)
 		result = dict.fromkeys(self.ids, None)
 		uom_hour = self.env.ref("uom.product_uom_hour", raise_if_not_found=False)
@@ -371,7 +480,7 @@ class ProjectProject(models.Model):
 		"""Monto vendido sin impuestos imputable a cada proyecto. None = sin SO vinculada."""
 		if not self.ids:
 			return {}
-		if not self.env["sale.order.line"].has_access("read"):
+		if not self._primate_can_read_sale_lines():
 			return dict.fromkeys(self.ids, None)
 		result = dict.fromkeys(self.ids, None)
 		for project, subtotal in self.env["sale.order.line"]._read_group(
