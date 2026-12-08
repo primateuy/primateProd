@@ -1,0 +1,285 @@
+// Propuesta Primate en el portal y en la pagina de articulos.
+// Las clases llevan prefijo o_pp_ / o_primate_ para no chocar con Odoo.
+//
+// Colores muestreados del PDF de la agencia, no de la guia de marca:
+// la guia dice #362255 / #56AEA0 / #F6F1EB y el PDF usa estos.
+
+$pp-violet: #332158;
+$pp-teal: #50b1a1;
+$pp-cream: #f2ebe2;
+
+// Montserrat no se puede solo nombrar: hay que cargarla. El tema del sitio
+// declara Poppins y nada mas, asi que sin estas caras la propuesta cae a la
+// sans-serif del sistema en cualquier computadora donde Montserrat no este
+// instalada -- que es la de casi todos los clientes.
+//
+// Los archivos ya vienen en el core de `web` y tambien estan en Odoo.sh, asi
+// que no se duplican en este modulo. Se llama MontserratPP, igual que en el
+// PDF, para no pisar una Montserrat que pueda declarar el tema del sitio.
+@font-face {
+    font-family: 'MontserratPP';
+    font-weight: 400;
+    font-style: normal;
+    font-display: swap;
+    src: url('/web/static/fonts/google/Montserrat/Montserrat-Regular.ttf') format('truetype');
+}
+@font-face {
+    font-family: 'MontserratPP';
+    font-weight: 400;
+    font-style: italic;
+    font-display: swap;
+    src: url('/web/static/fonts/google/Montserrat/Montserrat-Italic.ttf') format('truetype');
+}
+@font-face {
+    font-family: 'MontserratPP';
+    font-weight: 600;
+    font-style: normal;
+    font-display: swap;
+    src: url('/web/static/fonts/google/Montserrat/Montserrat-SemiBold.ttf') format('truetype');
+}
+@font-face {
+    font-family: 'MontserratPP';
+    font-weight: 600;
+    font-style: italic;
+    font-display: swap;
+    src: url('/web/static/fonts/google/Montserrat/Montserrat-SemiBoldItalic.ttf') format('truetype');
+}
+@font-face {
+    font-family: 'MontserratPP';
+    font-weight: 700;
+    font-style: normal;
+    font-display: swap;
+    src: url('/web/static/fonts/google/Montserrat/Montserrat-Bold.ttf') format('truetype');
+}
+@font-face {
+    font-family: 'MontserratPP';
+    font-weight: 700;
+    font-style: italic;
+    font-display: swap;
+    src: url('/web/static/fonts/google/Montserrat/Montserrat-BoldItalic.ttf') format('truetype');
+}
+@font-face {
+    font-family: 'MontserratPP';
+    font-weight: 800;
+    font-style: normal;
+    font-display: swap;
+    src: url('/web/static/fonts/google/Montserrat/Montserrat-ExtraBold.ttf') format('truetype');
+}
+@font-face {
+    font-family: 'MontserratPP';
+    font-weight: 800;
+    font-style: italic;
+    font-display: swap;
+    src: url('/web/static/fonts/google/Montserrat/Montserrat-ExtraBoldItalic.ttf') format('truetype');
+}
+@font-face {
+    font-family: 'MontserratPP';
+    font-weight: 900;
+    font-style: normal;
+    font-display: swap;
+    src: url('/web/static/fonts/google/Montserrat/Montserrat-Black.ttf') format('truetype');
+}
+
+$pp-font: MontserratPP, Montserrat, sans-serif;
+
+.o_portal_sale_sidebar {
+
+    .o_pp_kicker {
+        font-family: $pp-font;
+        font-weight: 700;
+        font-size: 1rem;
+        letter-spacing: .02em;
+        text-transform: uppercase;
+        color: $pp-violet;
+        margin: 2.5rem 0 0 0;
+    }
+
+    .o_pp_section + .o_pp_kicker,
+    .o_pp_section {
+        scroll-margin-top: 1rem;
+    }
+
+    // El badge flota a la derecha del volanta, como en la plantilla. Va como
+    // hermano del h2 y no adentro para no meterle texto al menu lateral, que
+    // Odoo arma leyendo los h2 de #quote_content.
+    .o_pp_badge {
+        float: right;
+        width: 3.25rem;
+        height: auto;
+        margin: 2.25rem 0 0 1rem;
+    }
+
+    .o_pp_section:after {
+        content: "";
+        display: block;
+        clear: both;
+    }
+
+    .o_pp_title {
+        text-align: center;
+        font-family: $pp-font;
+        font-weight: 700;
+        font-size: 1.9rem;
+        line-height: 1.15;
+        text-transform: uppercase;
+        color: $pp-violet;
+        margin-top: 1.25rem;
+
+        span {
+            display: block;
+            font-weight: 900;
+        }
+    }
+
+    .o_pp_lead {
+        text-align: center;
+        font-family: $pp-font;
+        font-weight: 600;
+        font-size: 1.125rem;
+        line-height: 1.45;
+        color: $pp-violet;
+        margin-top: 1rem;
+
+        b, strong { font-weight: 800; }
+    }
+
+    .o_pp_box {
+        border: 2px solid $pp-teal;
+        border-radius: .75rem;
+        padding: 1rem 1.25rem;
+        margin-top: 1.25rem;
+        background-color: #fff;
+
+        // La pagina 01 lleva los recuadros en crema, como en la plantilla
+        &.o_pp_box_context { background-color: $pp-cream; }
+    }
+
+    .o_pp_box_title {
+        font-family: $pp-font;
+        font-weight: 900;
+        font-size: .95rem;
+        text-transform: uppercase;
+        color: $pp-violet;
+        margin-bottom: .5rem;
+    }
+
+    .o_pp_box_body {
+        font-family: $pp-font;
+        font-style: italic;
+        font-weight: 600;
+        font-size: .95rem;
+        line-height: 1.5;
+        color: $pp-violet;
+
+        > div > p:last-child { margin-bottom: 0; }
+    }
+
+    .o_pp_apps {
+        margin-top: .75rem;
+    }
+
+    .o_pp_app {
+        display: flex;
+        align-items: flex-start;
+        gap: .75rem;
+        padding: .4rem 0;
+    }
+
+    .o_pp_app_icon {
+        width: 2.25rem;
+        height: 2.25rem;
+        object-fit: contain;
+        flex: 0 0 auto;
+    }
+
+    .o_pp_app_name {
+        font-weight: 900;
+    }
+
+    .o_pp_app_desc {
+        font-weight: 600;
+    }
+
+    .o_pp_lines {
+        margin: .75rem 0 0 0;
+        padding-left: 1.1rem;
+
+        li { margin-bottom: .35rem; }
+    }
+
+    .o_pp_line_title {
+        font-weight: 900;
+
+        &:after { content: " — "; }
+    }
+
+    .o_pp_article a {
+        display: inline-block;
+        margin-top: .75rem;
+        font-weight: 700;
+        color: $pp-teal;
+        text-decoration: none;
+
+        &:hover { text-decoration: underline; }
+    }
+
+    .o_pp_footnote {
+        font-family: $pp-font;
+        font-weight: 700;
+        font-size: 1.05rem;
+        line-height: 1.4;
+        color: $pp-violet;
+        text-align: center;
+        margin: 1.75rem 0 1rem 0;
+
+        p:last-child { margin-bottom: 0; }
+    }
+
+    .o_pp_footnote_strong {
+        display: block;
+        font-weight: 800;
+        font-size: 1.25rem;
+        text-transform: uppercase;
+        margin-bottom: .4rem;
+    }
+
+    @media (max-width: 575.98px) {
+        .o_pp_title { font-size: 1.45rem; }
+        .o_pp_lead { font-size: 1rem; }
+        .o_pp_box { padding: .85rem 1rem; }
+    }
+}
+
+// --- Pagina publica de un articulo ---------------------------------------
+
+.o_primate_article {
+    font-family: $pp-font;
+    color: $pp-violet;
+
+    .o_primate_article_head {
+        background-color: $pp-violet;
+        color: $pp-cream;
+        padding: 3rem 0;
+        margin-bottom: 2.5rem;
+
+        h1 {
+            font-weight: 900;
+            text-transform: uppercase;
+            margin: 0;
+        }
+    }
+
+    .o_primate_article_body {
+        max-width: 48rem;
+        padding-bottom: 4rem;
+        font-size: 1.05rem;
+        line-height: 1.6;
+
+        h2, h3 {
+            font-weight: 800;
+            margin-top: 2rem;
+        }
+
+        a { color: $pp-teal; }
+    }
+}

@@ -1,0 +1,55 @@
+# -*- coding: utf-8 -*-
+{
+    "name": "Propuesta comercial Primate",
+    "version": "19.0.1.0.0",
+    "summary": "Convierte la cotización en la propuesta comercial de Primate, "
+               "navegable en el portal y descargable en PDF",
+    "description": """
+Propuesta comercial Primate
+===========================
+
+Cuando una cotización tiene la propuesta activada:
+
+* El **portal** del cliente muestra, antes del detalle económico, las
+  secciones de contexto, solución e implementación, con la navegación lateral
+  de Odoo. La firma y el pago siguen siendo los nativos.
+* El **PDF** de la cotización incorpora la propuesta con el diseño de la
+  agencia: portada, las tres páginas de contenido, la cotización estándar de
+  Odoo (con la firma, si ya está firmada) y la contraportada.
+
+El contenido de las secciones sale de los recuadros de texto de la pestaña
+**Propuesta** y de las líneas de estimación marcadas para mostrar al cliente.
+Nunca se muestran horas ni precios en las secciones de propuesta.
+
+Los recuadros pueden enlazar **artículos**, que son páginas publicadas en el
+portal con el mismo estilo: reemplazan a Knowledge, que es de Enterprise.
+""",
+    "author": "Primate",
+    "website": "https://www.primate.uy",
+    "category": "Sales/Sales",
+    "license": "LGPL-3",
+    "depends": [
+        "primate_sale_estimation",
+        "sale_management",
+        "portal",
+    ],
+    "data": [
+        "security/ir.model.access.csv",
+        "report/paperformat.xml",
+        "report/proposal_reports.xml",
+        "report/proposal_templates.xml",
+        "views/proposal_article_views.xml",
+        "views/sale_order_views.xml",
+        "views/sale_order_template_views.xml",
+        "views/proposal_article_portal_templates.xml",
+        "views/sale_portal_templates.xml",
+        "views/menus.xml",
+    ],
+    "assets": {
+        "web.assets_frontend": [
+            "primate_sale_proposal/static/src/scss/proposal_portal.scss",
+        ],
+    },
+    "installable": True,
+    "application": False,
+}

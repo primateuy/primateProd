@@ -1,0 +1,316 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+<!--
+    Plantillas del PDF de la propuesta.
+
+    Se maquetan con tablas y medidas en mm porque el motor es wkhtmltopdf
+    0.12.6: flex y grid no se pueden usar. El fondo de color de cada seccion
+    va en la celda de una tabla, que es lo unico que wkhtmltopdf repinta
+    cuando el contenido pasa a la pagina siguiente.
+
+    Las medidas salen de la plantilla de la agencia, que es A3, escaladas a A4
+    por 0,7071.
+-->
+
+<template id="proposal_pdf_style">
+    <style type="text/css">
+        /* Montserrat viene en el core de Odoo (addons/web), tambien en
+           Odoo.sh: no hace falta duplicar las fuentes en este modulo. */
+        @font-face { font-family: 'MontserratPP'; font-weight: 400; font-style: normal;
+            src: url('/web/static/fonts/google/Montserrat/Montserrat-Regular.ttf') format('truetype'); }
+        @font-face { font-family: 'MontserratPP'; font-weight: 600; font-style: normal;
+            src: url('/web/static/fonts/google/Montserrat/Montserrat-SemiBold.ttf') format('truetype'); }
+        @font-face { font-family: 'MontserratPP'; font-weight: 700; font-style: normal;
+            src: url('/web/static/fonts/google/Montserrat/Montserrat-Bold.ttf') format('truetype'); }
+        @font-face { font-family: 'MontserratPP'; font-weight: 700; font-style: italic;
+            src: url('/web/static/fonts/google/Montserrat/Montserrat-BoldItalic.ttf') format('truetype'); }
+        @font-face { font-family: 'MontserratPP'; font-weight: 800; font-style: normal;
+            src: url('/web/static/fonts/google/Montserrat/Montserrat-ExtraBold.ttf') format('truetype'); }
+        @font-face { font-family: 'MontserratPP'; font-weight: 900; font-style: normal;
+            src: url('/web/static/fonts/google/Montserrat/Montserrat-Black.ttf') format('truetype'); }
+
+        /* El layout de reportes de Odoo le pone `container` al body, que es
+           Bootstrap: deja ~11 mm de padding y corre todo a la derecha. En un
+           A4 a sangre eso se ve como una franja blanca en el borde. */
+        html, body { margin: 0 !important; padding: 0 !important; }
+        body.container { max-width: none !important; width: auto !important; }
+        #wrapwrap, main, .article {
+            margin: 0 !important; padding: 0 !important;
+            max-width: none !important; }
+        body {
+            font-family: 'MontserratPP', Montserrat, Helvetica, Arial, sans-serif;
+            color: #332158;
+            -webkit-print-color-adjust: exact;
+        }
+        .pp-cover, .pp-back { position: relative; width: 210mm; height: 297mm;
+            overflow: hidden; page-break-after: always; }
+        .pp-back { page-break-after: auto; }
+        .pp-cover img, .pp-back img { position: absolute; top: 0; left: 0;
+            width: 210mm; height: 297mm; }
+        .pp-cover-data { position: absolute; top: 253mm; left: 0; width: 210mm;
+            text-align: center; font-weight: 700; font-style: italic;
+            font-size: 17.3pt; line-height: 22pt; color: #50B1A1; }
+        .pp-back-site { position: absolute; top: 263mm; left: 0; width: 210mm;
+            text-align: center; font-weight: 700; font-style: italic;
+            font-size: 21.6pt; color: #332158; }
+
+        /* --- Paginas de contenido ------------------------------------- */
+        /* Los assets de reporte de Odoo traen Bootstrap, que le pone bordes y
+           fondos a las tablas. Acá las tablas son maquetado, no datos. */
+        .pp-sheet, .pp-sheet tr, .pp-sheet thead, .pp-sheet tbody,
+        .pp-sheet > tbody > tr > td, .pp-sheet > thead > tr > td,
+        .pp-apps, .pp-apps td, .pp-apps tr,
+        .pp-article, .pp-article td, .pp-article tr {
+            border: 0 none !important; border-style: hidden !important;
+            background-image: none; box-shadow: none; }
+        .pp-sheet { width: 210mm; border-collapse: collapse;
+            page-break-after: always; }
+        .pp-sheet td { padding: 0; vertical-align: top; }
+        /* Que wkhtmltopdf repita el volanta y el badge cuando la seccion
+           pasa a la pagina siguiente. */
+        .pp-sheet thead { display: table-header-group; }
+        .pp-sheet tbody { display: table-row-group; }
+        .pp-head { padding: 11mm 18mm 0 18mm; }
+        .pp-head:after { content: ""; display: block; clear: both; }
+        .pp-kicker { font-weight: 700; font-size: 12.3pt; letter-spacing: .02em;
+            padding-top: 4mm; }
+        .pp-badge { width: 19mm; float: right; margin-left: 4mm; }
+        .pp-body { padding: 0 18mm; }
+        .pp-body-box { padding-top: 0; }
+
+        /* Los espacios de la plantilla de la agencia son enormes porque sus
+           recuadros son de una linea. Con texto real hay que apretarlos para
+           que la seccion entre en una pagina. */
+        h1.pp-title { margin: 9mm 0 0 0; text-align: center;
+            font-size: 22pt; line-height: 27pt; font-weight: 700;
+            text-transform: uppercase; }
+        h1.pp-title span { font-weight: 900; display: block; }
+        .pp-lead { margin: 6mm 0 8mm 0; text-align: center;
+            font-size: 13.5pt; line-height: 18pt; font-weight: 600; }
+        .pp-lead b, .pp-lead strong { font-weight: 800; }
+        .pp-footnote { margin: 2mm 0 5mm 0; text-align: center;
+            font-size: 13pt; line-height: 17pt; font-weight: 700; }
+        .pp-footnote-strong { font-weight: 800; font-size: 16pt;
+            display: block; margin-bottom: 2mm; text-transform: uppercase; }
+
+        /* --- Recuadros ------------------------------------------------- */
+        .pp-box { width: 100%; border-collapse: separate; margin-bottom: 6mm;
+            border: 2.8pt solid #50B1A1; border-radius: 14pt;
+            page-break-inside: avoid; }
+        .pp-box td { padding: 4mm 7mm 5mm 7mm; }
+        .pp-box-cream td { background-color: #F2EBE2; }
+        .pp-box-white td { background-color: #FFFFFF; }
+        .pp-box-title { font-weight: 900; font-size: 11.5pt; margin: 0 0 2.5mm 0;
+            text-transform: uppercase; }
+        .pp-box-body { font-size: 11pt; line-height: 15pt; font-weight: 700;
+            font-style: italic; }
+        .pp-box-body p { margin: 0 0 2mm 0; }
+        .pp-box-body ul { margin: 0 0 2mm 0; padding-left: 6mm; }
+
+        /* Listado de aplicaciones contempladas */
+        .pp-apps { width: 100%; border-collapse: collapse; }
+        .pp-apps td { padding: 2mm 0; vertical-align: top; }
+        .pp-app-icon { width: 14mm; }
+        .pp-app-icon img { width: 11mm; height: 11mm; }
+        .pp-app-name { font-weight: 900; font-size: 12pt; font-style: normal; }
+        .pp-app-desc { font-weight: 700; font-style: italic; font-size: 12pt;
+            line-height: 15pt; }
+
+        /* Lineas de estimacion listadas dentro de un recuadro */
+        .pp-lines { margin-top: 3mm; }
+        .pp-line { margin-bottom: 2mm; }
+        .pp-line-title { font-weight: 900; font-style: normal; font-size: 12pt; }
+
+        /* Enlace a articulo */
+        .pp-article { margin-top: 4mm; font-style: normal; font-weight: 700;
+            font-size: 10.5pt; }
+        .pp-article-url { color: #50B1A1; word-break: break-all; }
+        .pp-article-qr { width: 18mm; height: 18mm; }
+    </style>
+</template>
+
+<!-- ===================================================================
+     Un recuadro de la propuesta
+     =================================================================== -->
+<template id="proposal_pdf_box">
+    <table t-attf-class="pp-box #{box_class or 'pp-box-white'}">
+        <tr>
+            <td>
+                <div class="pp-box-title" t-out="box['title']"/>
+                <div class="pp-box-body">
+                    <div t-if="box['body']" t-out="box['body']"/>
+
+                    <!-- Aplicaciones contempladas: icono, nombre y texto -->
+                    <table class="pp-apps" t-if="box['apps']">
+                        <tr t-foreach="box['apps']" t-as="app">
+                            <td class="pp-app-icon">
+                                <img t-if="app['component'] and app['component'].image_128"
+                                     t-att-src="image_data_uri(app['component'].image_128)"/>
+                                <img t-else=""
+                                     t-att-src="'/primate_sale_proposal/static/src/img/componente_placeholder.png'"/>
+                            </td>
+                            <td>
+                                <div class="pp-app-name" t-out="app['name']"/>
+                                <div class="pp-app-desc" t-if="app['description']"
+                                     t-out="app['description']"/>
+                            </td>
+                        </tr>
+                    </table>
+
+                    <!-- Procesos e integraciones: lista de lineas -->
+                    <div class="pp-lines" t-if="box['lines']">
+                        <div class="pp-line" t-foreach="box['lines']" t-as="line">
+                            <span class="pp-line-title"
+                                  t-if="line.component_product_id"
+                                  t-out="line.component_product_id.display_name"/>
+                            <div t-if="line.proposal_description"
+                                 t-out="line.proposal_description"/>
+                        </div>
+                    </div>
+
+                    <!-- Artículo enlazado: URL absoluta y QR -->
+                    <table class="pp-article" t-if="box['article']">
+                        <tr>
+                            <td>
+                                <div>Más detalle en <t t-out="box['article'].name"/>:</div>
+                                <div class="pp-article-url"
+                                     t-out="doc._get_proposal_article_url(box['article'])"/>
+                            </td>
+                            <td style="width: 20mm; text-align: right;">
+                                <img class="pp-article-qr"
+                                     t-att-src="'/report/barcode/?barcode_type=QR&amp;value=%s&amp;width=200&amp;height=200' % quote_plus(doc._get_proposal_article_url(box['article']))"/>
+                            </td>
+                        </tr>
+                    </table>
+                </div>
+            </td>
+        </tr>
+    </table>
+</template>
+
+<!-- ===================================================================
+     Una pagina de contenido (01, 02 o 03)
+     =================================================================== -->
+<template id="proposal_pdf_section">
+    <table class="pp-sheet">
+        <thead>
+            <tr>
+                <td t-att-style="sheet_bg and ('background-color: %s;' % sheet_bg) or ''">
+                    <div class="pp-head">
+                        <img class="pp-badge"
+                             t-att-src="'/primate_sale_proposal/static/src/img/banana_badge.png'"/>
+                        <div class="pp-kicker" t-out="section['kicker']"/>
+                    </div>
+                </td>
+            </tr>
+        </thead>
+        <!--
+            Una fila por bloque, no una fila gigante: wkhtmltopdf no parte una
+            fila de tabla, asi que con un solo <tr> empujaba todo el contenido
+            a la pagina siguiente y dejaba una pagina con solo el encabezado.
+            Partido en filas, corta donde corresponde y repite el <thead>.
+        -->
+        <tbody>
+            <tr>
+                <td t-att-style="sheet_bg and ('background-color: %s;' % sheet_bg) or ''">
+                    <div class="pp-body">
+                        <h1 class="pp-title">
+                            <t t-out="section['title_top']"/>
+                            <span t-out="section['title_bottom']"/>
+                        </h1>
+                        <div class="pp-lead" t-out="section['lead_html']"/>
+                    </div>
+                </td>
+            </tr>
+            <tr t-foreach="section['boxes']" t-as="box">
+                <td t-att-style="sheet_bg and ('background-color: %s;' % sheet_bg) or ''">
+                    <div class="pp-body pp-body-box">
+                        <t t-call="primate_sale_proposal.proposal_pdf_box"/>
+                    </div>
+                </td>
+            </tr>
+            <tr t-if="section['footnote']">
+                <td t-att-style="sheet_bg and ('background-color: %s;' % sheet_bg) or ''">
+                    <div class="pp-body">
+                        <div class="pp-footnote">
+                            <span class="pp-footnote-strong"
+                                  t-if="section['footnote_title']"
+                                  t-out="section['footnote_title']"/>
+                            <t t-out="section['footnote']"/>
+                        </div>
+                    </div>
+                </td>
+            </tr>
+        </tbody>
+    </table>
+</template>
+
+<!-- ===================================================================
+     Frente: portada + paginas 01, 02 y 03
+     =================================================================== -->
+<template id="report_proposal_front">
+    <t t-call="web.html_container">
+        <t t-foreach="docs" t-as="doc">
+            <t t-set="doc" t-value="doc.with_context(lang=doc.partner_id.lang or doc.env.user.lang)"/>
+            <!--
+                El div.article no es decorativo: Odoo extrae de ahi el cuerpo
+                de cada documento y lo vuelve a envolver en `web.minimal_layout`,
+                que es la plantilla que agrega el <base href> y el charset. Sin
+                este envoltorio wkhtmltopdf no resuelve ninguna URL relativa
+                (ni las imagenes ni las fuentes) y el acentuado sale roto.
+            -->
+            <div class="article"
+                 t-att-data-oe-model="doc._name"
+                 t-att-data-oe-id="doc.id"
+                 t-att-data-oe-lang="doc.env.context.get('lang')">
+            <t t-call="primate_sale_proposal.proposal_pdf_style"/>
+
+            <!-- Portada -->
+            <div class="pp-cover">
+                <img t-att-src="'/primate_sale_proposal/static/src/img/portada_fondo.png'"/>
+                <div class="pp-cover-data">
+                    <div t-out="doc.partner_id.commercial_company_name or doc.partner_id.name"/>
+                    <div t-out="doc._get_proposal_date_label()"/>
+                </div>
+            </div>
+
+            <!-- Paginas de contenido -->
+            <t t-foreach="doc._get_proposal_sections()" t-as="section">
+                <t t-if="section['boxes']">
+                    <!-- La pagina 02 va sobre crema, como en la plantilla -->
+                    <t t-set="sheet_bg"
+                       t-value="'#F2EBE2' if section['key'] == 'scope' else None"/>
+                    <t t-set="box_class"
+                       t-value="'pp-box-cream' if section['key'] == 'context' else 'pp-box-white'"/>
+                    <t t-call="primate_sale_proposal.proposal_pdf_section"/>
+                </t>
+            </t>
+            </div>
+        </t>
+    </t>
+</template>
+
+<!-- ===================================================================
+     Dorso: contraportada
+     =================================================================== -->
+<template id="report_proposal_back">
+    <t t-call="web.html_container">
+        <t t-foreach="docs" t-as="doc">
+            <div class="article"
+                 t-att-data-oe-model="doc._name"
+                 t-att-data-oe-id="doc.id"
+                 t-att-data-oe-lang="doc.env.context.get('lang')">
+                <t t-call="primate_sale_proposal.proposal_pdf_style"/>
+                <div class="pp-back">
+                    <img t-att-src="'/primate_sale_proposal/static/src/img/contraportada_fondo.png'"/>
+                    <div class="pp-back-site" t-out="doc.company_id.website
+                        and doc.company_id.website.split('//')[-1].rstrip('/')
+                        or 'www.primate.uy'"/>
+                </div>
+            </div>
+        </t>
+    </t>
+</template>
+
+</odoo>

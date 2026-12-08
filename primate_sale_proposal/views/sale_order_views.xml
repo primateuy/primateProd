@@ -1,0 +1,160 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <record id="view_order_form_proposal" model="ir.ui.view">
+        <field name="name">sale.order.form.proposal</field>
+        <field name="model">sale.order</field>
+        <field name="inherit_id" ref="primate_sale_estimation.view_order_form_estimation"/>
+        <field name="arch" type="xml">
+
+            <!-- Los campos de propuesta en las lineas de estimacion -->
+            <xpath expr="//field[@name='estimation_line_ids']/list/field[@name='order_line_description']"
+                   position="after">
+                <field name="show_in_proposal" readonly="display_type"/>
+                <field name="proposal_section"
+                       readonly="display_type"
+                       required="show_in_proposal"
+                       invisible="not show_in_proposal"/>
+                <field name="proposal_description"
+                       widget="html"
+                       optional="show"
+                       invisible="not show_in_proposal"/>
+            </xpath>
+
+            <!-- La pestaña de propuesta -->
+            <xpath expr="//page[@name='estimation']" position="after">
+                <page string="Propuesta"
+                      name="proposal"
+                      groups="sales_team.group_sale_salesman">
+                    <group>
+                        <field name="proposal_enabled"/>
+                    </group>
+                    <div invisible="not proposal_enabled">
+                        <p class="text-muted">
+                            Lo que se escriba acá es lo que ve el cliente, en el
+                            portal y en el PDF. Las horas y los precios de la
+                            estimación nunca se muestran.
+                        </p>
+
+                        <notebook>
+                            <page string="01 · Contexto y objetivos" name="proposal_context">
+                                <!--
+                                    Los campos Html van sueltos dentro de la pagina, no
+                                    dentro de un <group>: un group reparte el ancho en
+                                    dos columnas y el editor queda de tres palabras por
+                                    renglon. El articulo si va en un group, para que
+                                    conserve su etiqueta.
+                                -->
+                                <separator string="Tu empresa"/>
+                                <field name="proposal_company" nolabel="1"
+                                       placeholder="Actividad, productos o servicios y características principales de la operación."/>
+                                <group>
+                                    <field name="proposal_company_article_id"
+                                           string="Artículo enlazado"
+                                           options="{'no_create_edit': True}"/>
+                                </group>
+
+                                <separator string="Situación actual"/>
+                                <field name="proposal_situation" nolabel="1"
+                                       placeholder="Procesos involucrados, herramientas utilizadas y principales dificultades identificadas."/>
+                                <group>
+                                    <field name="proposal_situation_article_id"
+                                           string="Artículo enlazado"
+                                           options="{'no_create_edit': True}"/>
+                                </group>
+
+                                <separator string="Prioridades y resultados esperados"/>
+                                <field name="proposal_priorities" nolabel="1"
+                                       placeholder="Necesidades expresadas por el cliente y mejoras que se esperan alcanzar."/>
+                                <group>
+                                    <field name="proposal_priorities_article_id"
+                                           string="Artículo enlazado"
+                                           options="{'no_create_edit': True}"/>
+                                </group>
+                            </page>
+
+                            <page string="02 · Solución y alcance" name="proposal_scope">
+                                <separator string="Aplicaciones contempladas"/>
+                                <div class="alert alert-info" role="status">
+                                    El listado de aplicaciones se arma solo con
+                                    las líneas de estimación marcadas para la
+                                    propuesta en la sección «Aplicaciones». Este
+                                    texto es una introducción opcional.
+                                </div>
+                                <field name="proposal_apps_intro" nolabel="1"
+                                       placeholder="Introducción opcional al listado de aplicaciones."/>
+                                <group>
+                                    <field name="proposal_apps_intro_article_id"
+                                           string="Artículo enlazado"
+                                           options="{'no_create_edit': True}"/>
+                                </group>
+
+                                <separator string="Procesos y funcionalidades"/>
+                                <field name="proposal_processes" nolabel="1"
+                                       placeholder="Circuitos operativos, funcionalidades acordadas y relación entre las áreas."/>
+                                <group>
+                                    <field name="proposal_processes_article_id"
+                                           string="Artículo enlazado"
+                                           options="{'no_create_edit': True}"/>
+                                </group>
+
+                                <separator string="Datos, integraciones y límites"/>
+                                <field name="proposal_integrations" nolabel="1"
+                                       placeholder="Migraciones, conexiones o desarrollos específicos, exclusiones y aspectos pendientes."/>
+                                <group>
+                                    <field name="proposal_integrations_article_id"
+                                           string="Artículo enlazado"
+                                           options="{'no_create_edit': True}"/>
+                                </group>
+                            </page>
+
+                            <page string="03 · Implementación" name="proposal_implementation">
+                                <separator string="Relevamiento y diseño"/>
+                                <field name="proposal_phase_discovery" nolabel="1"
+                                       placeholder="Qué se releva, con quién y con qué se cierra la etapa."/>
+                                <group>
+                                    <field name="proposal_phase_discovery_article_id"
+                                           string="Artículo enlazado"
+                                           options="{'no_create_edit': True}"/>
+                                </group>
+
+                                <separator string="Configuración y pruebas"/>
+                                <field name="proposal_phase_setup" nolabel="1"
+                                       placeholder="Cómo se configura Odoo y cómo se validan los circuitos."/>
+                                <group>
+                                    <field name="proposal_phase_setup_article_id"
+                                           string="Artículo enlazado"
+                                           options="{'no_create_edit': True}"/>
+                                </group>
+
+                                <separator string="Capacitación y puesta en marcha"/>
+                                <field name="proposal_phase_golive" nolabel="1"
+                                       placeholder="Cómo se acompaña a los usuarios y el inicio de la operación."/>
+                                <group>
+                                    <field name="proposal_phase_golive_article_id"
+                                           string="Artículo enlazado"
+                                           options="{'no_create_edit': True}"/>
+                                </group>
+
+                                <separator string="¿Qué necesitamos para avanzar?"/>
+                                <div class="alert alert-info" role="status">
+                                    Este es el bloque de cierre de la página 03:
+                                    sale centrado, sin recuadro.
+                                </div>
+                                <field name="proposal_next_steps" nolabel="1"
+                                       placeholder="Qué se necesita del cliente para arrancar."/>
+                                <group>
+                                    <field name="proposal_next_steps_article_id"
+                                           string="Artículo enlazado"
+                                           options="{'no_create_edit': True}"/>
+                                </group>
+                            </page>
+                        </notebook>
+                    </div>
+                </page>
+            </xpath>
+
+        </field>
+    </record>
+
+</odoo>

@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <!--
+        Estos dos reportes no se imprimen sueltos desde la interfaz: existen
+        para que el override de _render_qweb_pdf_prepare_streams los renderice
+        y los pegue alrededor de la cotizacion estandar. Por eso no tienen
+        binding_model_id.
+    -->
+
+    <record id="action_report_proposal_front" model="ir.actions.report">
+        <field name="name">Propuesta — portada y contenido</field>
+        <field name="model">sale.order</field>
+        <field name="report_type">qweb-pdf</field>
+        <field name="report_name">primate_sale_proposal.report_proposal_front</field>
+        <field name="report_file">primate_sale_proposal.report_proposal_front</field>
+        <field name="paperformat_id" ref="paperformat_proposal"/>
+    </record>
+
+    <record id="action_report_proposal_back" model="ir.actions.report">
+        <field name="name">Propuesta — contraportada</field>
+        <field name="model">sale.order</field>
+        <field name="report_type">qweb-pdf</field>
+        <field name="report_name">primate_sale_proposal.report_proposal_back</field>
+        <field name="report_file">primate_sale_proposal.report_proposal_back</field>
+        <field name="paperformat_id" ref="paperformat_proposal"/>
+    </record>
+
+</odoo>

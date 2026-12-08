@@ -1,0 +1,67 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <record id="view_proposal_article_form" model="ir.ui.view">
+        <field name="name">primate.proposal.article.form</field>
+        <field name="model">primate.proposal.article</field>
+        <field name="arch" type="xml">
+            <form string="Artículo de propuesta">
+                <header>
+                    <button name="action_preview_article"
+                            type="object"
+                            string="Ver como el cliente"
+                            class="btn-secondary"
+                            icon="fa-external-link"/>
+                </header>
+                <sheet>
+                    <widget name="web_ribbon" title="Archivado" bg_color="text-bg-danger"
+                            invisible="active"/>
+                    <div class="oe_title">
+                        <label for="name"/>
+                        <h1><field name="name" placeholder="Título del artículo"/></h1>
+                    </div>
+                    <field name="active" invisible="1"/>
+                    <group>
+                        <field name="summary"
+                               placeholder="Resumen que se muestra en el recuadro de la propuesta cuando el recuadro no tiene texto propio."/>
+                    </group>
+                    <notebook>
+                        <page string="Contenido" name="body">
+                            <field name="body" widget="html"
+                                   placeholder="Lo que ve el cliente al abrir el artículo."/>
+                        </page>
+                    </notebook>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+
+    <record id="view_proposal_article_list" model="ir.ui.view">
+        <field name="name">primate.proposal.article.list</field>
+        <field name="model">primate.proposal.article</field>
+        <field name="arch" type="xml">
+            <list string="Artículos de propuesta">
+                <field name="name"/>
+                <field name="summary" optional="show"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="action_proposal_article" model="ir.actions.act_window">
+        <field name="name">Artículos de propuesta</field>
+        <field name="res_model">primate.proposal.article</field>
+        <field name="view_mode">list,form</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">
+                Creá el primer artículo
+            </p>
+            <p>
+                Los artículos son páginas que se enlazan desde los recuadros de
+                la propuesta, para ampliar algo sin alargar el PDF. El cliente
+                los abre con el enlace que viaja en la propuesta.
+            </p>
+        </field>
+    </record>
+
+</odoo>
