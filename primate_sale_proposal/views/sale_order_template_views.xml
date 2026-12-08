@@ -1,0 +1,111 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <record id="view_sale_order_template_form_proposal" model="ir.ui.view">
+        <field name="name">sale.order.template.form.proposal</field>
+        <field name="model">sale.order.template</field>
+        <field name="inherit_id"
+               ref="primate_sale_estimation.view_sale_order_template_form_estimation"/>
+        <field name="arch" type="xml">
+
+            <xpath expr="//field[@name='estimation_line_ids']/list/field[@name='order_line_description']"
+                   position="after">
+                <field name="show_in_proposal" readonly="display_type"/>
+                <field name="proposal_section"
+                       readonly="display_type"
+                       required="show_in_proposal"
+                       invisible="not show_in_proposal"/>
+                <field name="proposal_description"
+                       widget="html"
+                       optional="hide"
+                       invisible="not show_in_proposal"/>
+            </xpath>
+
+            <xpath expr="//notebook[@name='main_book']/page[@name='estimation']"
+                   position="after">
+                <page string="Propuesta" name="proposal">
+                    <group>
+                        <field name="proposal_enabled"/>
+                    </group>
+                    <div invisible="not proposal_enabled">
+                        <p class="text-muted">
+                            Estos textos se copian a la cotización al elegir la
+                            plantilla. Los recuadros que queden vacíos acá no
+                            pisan lo que ya se haya escrito en la cotización.
+                        </p>
+                        <notebook>
+                            <page string="01 · Contexto y objetivos" name="tmpl_context">
+                                <separator string="Tu empresa"/>
+                                <field name="proposal_company" nolabel="1"/>
+                                <group>
+                                    <field name="proposal_company_article_id"
+                                           string="Artículo enlazado"/>
+                                </group>
+                                <separator string="Situación actual"/>
+                                <field name="proposal_situation" nolabel="1"/>
+                                <group>
+                                    <field name="proposal_situation_article_id"
+                                           string="Artículo enlazado"/>
+                                </group>
+                                <separator string="Prioridades y resultados esperados"/>
+                                <field name="proposal_priorities" nolabel="1"/>
+                                <group>
+                                    <field name="proposal_priorities_article_id"
+                                           string="Artículo enlazado"/>
+                                </group>
+                            </page>
+                            <page string="02 · Solución y alcance" name="tmpl_scope">
+                                <separator string="Aplicaciones contempladas"/>
+                                <field name="proposal_apps_intro" nolabel="1"/>
+                                <group>
+                                    <field name="proposal_apps_intro_article_id"
+                                           string="Artículo enlazado"/>
+                                </group>
+                                <separator string="Procesos y funcionalidades"/>
+                                <field name="proposal_processes" nolabel="1"/>
+                                <group>
+                                    <field name="proposal_processes_article_id"
+                                           string="Artículo enlazado"/>
+                                </group>
+                                <separator string="Datos, integraciones y límites"/>
+                                <field name="proposal_integrations" nolabel="1"/>
+                                <group>
+                                    <field name="proposal_integrations_article_id"
+                                           string="Artículo enlazado"/>
+                                </group>
+                            </page>
+                            <page string="03 · Implementación" name="tmpl_implementation">
+                                <separator string="Relevamiento y diseño"/>
+                                <field name="proposal_phase_discovery" nolabel="1"/>
+                                <group>
+                                    <field name="proposal_phase_discovery_article_id"
+                                           string="Artículo enlazado"/>
+                                </group>
+                                <separator string="Configuración y pruebas"/>
+                                <field name="proposal_phase_setup" nolabel="1"/>
+                                <group>
+                                    <field name="proposal_phase_setup_article_id"
+                                           string="Artículo enlazado"/>
+                                </group>
+                                <separator string="Capacitación y puesta en marcha"/>
+                                <field name="proposal_phase_golive" nolabel="1"/>
+                                <group>
+                                    <field name="proposal_phase_golive_article_id"
+                                           string="Artículo enlazado"/>
+                                </group>
+                                <separator string="¿Qué necesitamos para avanzar?"/>
+                                <field name="proposal_next_steps" nolabel="1"/>
+                                <group>
+                                    <field name="proposal_next_steps_article_id"
+                                           string="Artículo enlazado"/>
+                                </group>
+                            </page>
+                        </notebook>
+                    </div>
+                </page>
+            </xpath>
+
+        </field>
+    </record>
+
+</odoo>

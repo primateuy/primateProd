@@ -1,0 +1,110 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+<!--
+    La propuesta en el portal.
+
+    Se hereda el contenido de la cotizacion de `sale` en vez de reescribirlo,
+    asi la parte economica y la firma siguen siendo las nativas.
+
+    La navegacion lateral no se arma a mano: `portal/static/src/interactions/
+    sidebar.js` la genera a partir de los `h2` que encuentra dentro de
+    `#quote_content`. Por eso cada seccion abre con un `h2` que es, ademas, el
+    volanta del diseño de la agencia.
+-->
+
+<template id="sale_order_portal_content_proposal"
+          inherit_id="sale.sale_order_portal_content"
+          name="Propuesta Primate en el portal">
+
+    <!-- Secciones 01, 02 y 03, antes del contenido economico -->
+    <xpath expr="//section[@id='details']" position="before">
+        <t t-if="report_type == 'html' and sale_order.proposal_enabled">
+            <t t-foreach="sale_order._get_proposal_sections()" t-as="section">
+                <section t-if="section['boxes']"
+                         class="o_pp_section"
+                         t-att-data-section="section['key']">
+                    <img class="o_pp_badge"
+                         src="/primate_sale_proposal/static/src/img/banana_badge.png"
+                         alt=""/>
+                    <h2 class="o_pp_kicker" t-out="section['kicker']"/>
+                    <div class="o_pp_title">
+                        <t t-out="section['title_top']"/>
+                        <span t-out="section['title_bottom']"/>
+                    </div>
+                    <div class="o_pp_lead" t-out="section['lead_html']"/>
+
+                    <t t-foreach="section['boxes']" t-as="box">
+                        <div t-attf-class="o_pp_box o_pp_box_#{section['key']}">
+                            <div class="o_pp_box_title" t-out="box['title']"/>
+                            <div class="o_pp_box_body">
+                                <div t-if="box['body']" t-out="box['body']"/>
+                                <div t-elif="box['article'] and box['article'].summary"
+                                     t-out="box['article'].summary"/>
+
+                                <!-- Aplicaciones contempladas -->
+                                <div class="o_pp_apps" t-if="box['apps']">
+                                    <div class="o_pp_app" t-foreach="box['apps']" t-as="app">
+                                        <img class="o_pp_app_icon"
+                                             t-if="app['component'] and app['component'].image_128"
+                                             t-att-src="image_data_uri(app['component'].image_128)"
+                                             t-att-alt="app['name']"/>
+                                        <img class="o_pp_app_icon" t-else=""
+                                             src="/primate_sale_proposal/static/src/img/componente_placeholder.png"
+                                             t-att-alt="app['name']"/>
+                                        <div class="o_pp_app_text">
+                                            <div class="o_pp_app_name" t-out="app['name']"/>
+                                            <div class="o_pp_app_desc"
+                                                 t-if="app['description']"
+                                                 t-out="app['description']"/>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <!-- Procesos e integraciones -->
+                                <ul class="o_pp_lines" t-if="box['lines']">
+                                    <li t-foreach="box['lines']" t-as="line">
+                                        <span class="o_pp_line_title"
+                                              t-if="line.component_product_id"
+                                              t-out="line.component_product_id.display_name"/>
+                                        <span t-if="line.proposal_description"
+                                              t-out="line.proposal_description"/>
+                                    </li>
+                                </ul>
+
+                                <!-- Artículo enlazado -->
+                                <div class="o_pp_article" t-if="box['article']">
+                                    <a t-att-href="sale_order._get_proposal_article_url(box['article'])"
+                                       target="_blank">
+                                        Ver más sobre <t t-out="box['article'].name"/>
+                                        <i class="fa fa-angle-right ms-1"/>
+                                    </a>
+                                </div>
+                            </div>
+                        </div>
+                    </t>
+
+                    <div class="o_pp_footnote" t-if="section['footnote']">
+                        <span class="o_pp_footnote_strong"
+                              t-if="section['footnote_title']"
+                              t-out="section['footnote_title']"/>
+                        <t t-out="section['footnote']"/>
+                    </div>
+                </section>
+            </t>
+
+            <h2 class="o_pp_kicker">04 - PROPUESTA ECONÓMICA</h2>
+        </t>
+    </xpath>
+
+    <!-- Entrada de firma en la navegacion, cuando ya esta firmada -->
+    <xpath expr="//section[@id='signature']" position="before">
+        <h2 class="o_pp_kicker"
+            t-if="report_type == 'html' and sale_order.proposal_enabled and sale_order.signature">
+            05 - FIRMA
+        </h2>
+    </xpath>
+
+</template>
+
+</odoo>

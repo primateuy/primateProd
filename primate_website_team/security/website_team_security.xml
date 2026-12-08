@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <!-- Privilegio propio: un solo grupo, para que aparezca como una opción aislada en la
+         pestaña de permisos del usuario y no se mezcle con los niveles de Sitio web
+         (Editor restringido / Editor y diseñador), que son excluyentes entre sí. -->
+    <record id="res_groups_privilege_website_team" model="res.groups.privilege">
+        <field name="name">Equipo en el sitio web</field>
+        <field name="sequence">25</field>
+        <field name="category_id" ref="base.module_category_website"/>
+    </record>
+
+    <record id="group_website_team_self" model="res.groups">
+        <field name="name">Gestionar mi ficha del equipo</field>
+        <field name="sequence">10</field>
+        <field name="privilege_id" ref="res_groups_privilege_website_team"/>
+        <field name="comment">El usuario puede editar y publicar su propia ficha en la página de Equipo del sitio, desde Preferencias. No da acceso a las fichas de los demás ni al modelo de empleados.</field>
+    </record>
+
+</odoo>

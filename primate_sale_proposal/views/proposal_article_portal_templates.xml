@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+<!-- ===================================================================
+     Pagina publica de un articulo
+     =================================================================== -->
+<template id="proposal_article_page" name="Artículo de propuesta">
+    <t t-call="web.frontend_layout">
+        <t t-set="no_header" t-value="True"/>
+        <t t-set="no_footer" t-value="True"/>
+        <div class="o_primate_article">
+            <div class="o_primate_article_head">
+                <div class="container">
+                    <h1 t-field="article.name"/>
+                </div>
+            </div>
+            <div class="container o_primate_article_body">
+                <div t-field="article.body"/>
+            </div>
+        </div>
+    </t>
+</template>
+
+</odoo>

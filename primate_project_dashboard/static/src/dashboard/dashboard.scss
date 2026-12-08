@@ -1,0 +1,196 @@
+// Dashboard ejecutivo de proyectos.
+// Se usan las variables de color estándar de Odoo para respetar el theming.
+
+// Layout aplica esta clase sobre el propio <main class="o_content">. En un client
+// action ese elemento solo hereda `flex: 1 1 auto` del core, sin overflow, así que
+// el scroll hay que declararlo acá: en el div de adentro no sirve de nada.
+.o_primate_dashboard {
+	height: 100%;
+	overflow: auto;
+
+	.o_primate_dashboard_content {
+		min-height: 0;
+	}
+
+	.o_primate_dashboard_title {
+		font-size: 1.75rem;
+		font-weight: 400;
+	}
+
+	.o_primate_section_title {
+		font-size: 1.15rem;
+		font-weight: 500;
+		color: $o-main-text-color;
+	}
+
+	.o_primate_card,
+	.o_primate_kpi_card {
+		background-color: $o-view-background-color;
+		border: 1px solid $border-color;
+		border-radius: $border-radius;
+		overflow: hidden;
+	}
+
+	.o_primate_kpi_card {
+		height: 100%;
+		padding: 1rem 1.25rem;
+	}
+
+	.o_primate_kpi_label {
+		color: $text-muted;
+		font-size: 0.9rem;
+	}
+
+	.o_primate_kpi_value {
+		font-size: 2rem;
+		font-weight: 300;
+		line-height: 1.2;
+	}
+
+	.o_primate_table {
+		th {
+			font-weight: 500;
+			color: $text-muted;
+		}
+
+		.o_primate_row {
+			cursor: pointer;
+
+			&:hover {
+				background-color: rgba($o-main-text-color, 0.04);
+			}
+		}
+
+		.o_primate_project_name {
+			font-weight: 500;
+		}
+	}
+
+	.o_primate_avatar {
+		width: 28px;
+		height: 28px;
+		object-fit: cover;
+	}
+
+	// Barra de avance real con el marcador del avance planificado encima.
+	.o_primate_bar {
+		position: relative;
+		height: 10px;
+		min-width: 120px;
+		border-radius: 5px;
+		background-color: $gray-200;
+	}
+
+	.o_primate_bar_fill {
+		height: 100%;
+		border-radius: 5px;
+		background-color: $o-success;
+	}
+
+	.o_primate_bar_marker {
+		position: absolute;
+		top: -3px;
+		width: 2px;
+		height: 16px;
+		background-color: $o-main-text-color;
+	}
+
+	.o_primate_badge {
+		display: inline-block;
+		padding: 0.2rem 0.7rem;
+		border-radius: 1rem;
+		font-size: 0.85rem;
+	}
+
+	.o_primate_health_on_track {
+		background-color: rgba($o-success, 0.15);
+		color: shade-color($o-success, 20%);
+
+		&.o_primate_bar_fill {
+			background-color: $o-success;
+		}
+	}
+
+	.o_primate_health_at_risk {
+		background-color: rgba($o-warning, 0.15);
+		color: shade-color($o-warning, 30%);
+
+		&.o_primate_bar_fill {
+			background-color: $o-warning;
+		}
+	}
+
+	// Sin plan: gris, deliberadamente apagado. No es un riesgo medido, es un dato que falta.
+	.o_primate_health_no_plan {
+		background-color: rgba($o-main-text-color, 0.08);
+		color: $text-muted;
+
+		&.o_primate_bar_fill {
+			background-color: $gray-400;
+		}
+	}
+
+	.o_primate_health_critical {
+		background-color: rgba($o-danger, 0.12);
+		color: shade-color($o-danger, 10%);
+
+		&.o_primate_bar_fill {
+			background-color: $o-danger;
+		}
+	}
+
+	.o_primate_area_title {
+		font-weight: 500;
+		font-size: 1.05rem;
+	}
+
+	.o_primate_area_link {
+		color: inherit;
+		text-decoration: none;
+
+		&:hover {
+			text-decoration: underline;
+		}
+	}
+
+	// Panel de alertas: el color es la severidad, como en el mockup.
+	.o_primate_alert {
+		gap: 0.5rem;
+		padding: 0.6rem 1rem;
+		border-radius: $border-radius;
+	}
+
+	.o_primate_alert_dot {
+		width: 10px;
+		height: 10px;
+		border-radius: 50%;
+		flex: 0 0 auto;
+	}
+
+	.o_primate_alert_danger {
+		background-color: rgba($o-danger, 0.1);
+		color: shade-color($o-danger, 20%);
+
+		.o_primate_alert_dot {
+			background-color: $o-danger;
+		}
+	}
+
+	.o_primate_alert_warning {
+		background-color: rgba($o-warning, 0.15);
+		color: shade-color($o-warning, 35%);
+
+		.o_primate_alert_dot {
+			background-color: $o-warning;
+		}
+	}
+
+	.o_primate_alert_action {
+		color: inherit;
+		opacity: 0.6;
+
+		&:hover {
+			opacity: 1;
+		}
+	}
+}

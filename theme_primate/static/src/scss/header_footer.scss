@@ -1,0 +1,336 @@
+// Header y footer: el brief los dibuja con markup propio, pero en Odoo viven en
+// website.layout, FUERA del wrapper de la home. Asi que en vez de duplicar markup (que
+// produciria un segundo menu, el bug que tenia el sitio anterior), se estilan los
+// selectores REALES del frontend para que tomen la forma del diseno.
+// [VERIFICADO] contra el HTML servido por esta instancia: <header id="top"> con dos <nav
+// class="navbar"> (escritorio y mobile) y <ul class="top_menu"> con enlaces .nav-link.
+
+html {
+    scroll-behavior: smooth;
+}
+
+// --- header como pill flotante ---
+#top.o_header_standard,
+#top {
+    background: transparent;
+    padding: 16px 20px 0;
+    box-shadow: none;
+}
+
+#top .navbar {
+    max-width: 1280px;
+    margin: 0 auto;
+    padding: 0 10px 0 22px;
+    background: rgba(21, 12, 36, 0.65);
+    border: 1px solid var(--pw-line-strong);
+    border-radius: 100px;
+    box-shadow: none;
+}
+
+// El blur va SOLO en la barra de escritorio, nunca en la del celular.
+//
+// backdrop-filter convierte al elemento en bloque contenedor de sus descendientes
+// position:fixed. El offcanvas del menu mobile (#top_menu_collapse_mobile) es fixed y vive
+// DENTRO de la barra mobile: con el blur puesto en el .navbar quedaba anclado al pill en vez
+// de al viewport, y en estado cerrado (translateX(100%)) se iba ~320px a la derecha del pill.
+// Eso le daba a TODAS las paginas 711px de ancho real contra 390 de pantalla: scroll lateral,
+// y el navegador del celular achicando el sitio entero para que entre (innerHeight 1211 en vez
+// de 844), que es el "se ve rara" que se reporto. Abierto, ademas, el panel salia despegado
+// del borde (left 27px, top 17px) y sin tomar el alto de la pantalla.
+// [VERIFICADO] en www.primate.uy con el blur anulado: scrollWidth vuelve a 390 y el panel
+// abre en top 0 con el alto completo del viewport.
+// La barra de escritorio no tiene offcanvas adentro, y el modal de busqueda Odoo lo saca del
+// nav en runtime (verificado: nav.contains(modal) == false), asi que ahi el blur es seguro.
+#top .navbar:not(.o_header_mobile) {
+    backdrop-filter: blur(18px) saturate(140%);
+    -webkit-backdrop-filter: blur(18px) saturate(140%);
+}
+
+// Sin blur el pill necesita mas cuerpo para que el contenido no se transparente al scrollear.
+// El padding tambien se achica: a 390px de ancho los 22px de la izquierda comen el logo.
+#top .o_header_mobile {
+    background: rgba(21, 12, 36, 0.94);
+    padding: 0 6px 0 14px;
+}
+
+// La altura del pill va en .o_main_nav, NO en el .navbar. Odoo deja el .navbar en
+// display:block y mete el flex real (con align-items:center) en el .container interno:
+// con min-height en el .navbar el contenido mide 38px, queda pegado arriba y sobran ~26px
+// muertos abajo. Puesta aca, el flex centra los items y el pill toma la altura de su hijo.
+#top .navbar > .o_main_nav {
+    min-height: 64px;
+}
+
+// El logo es el lockup HORIZONTAL de marca (isologo + PRIMATE + bajada), recortado al arte y
+// recoloreado al crema sobre el canal alpha: el archivo de marca es gris oscuro e invisible
+// sobre el violeta del header. A 34px la palabra se lee; mas chico, la bajada se empasta.
+// Se instala en website.logo con theme_primate/instalar_logo.py.
+#top .navbar-brand img {
+    height: 34px;
+    width: auto;
+}
+
+// TODO enlace del header, no solo los de .top_menu. El selector de idioma y el menu de
+// usuario tambien son .nav-link pero viven fuera de .top_menu: si solo se estila .top_menu
+// se quedan con el color por defecto de Odoo (pensado para fondo claro) y sobre el violeta
+// oscuro quedan ilegibles.
+#top .nav-link,
+#top .dropdown-toggle,
+#top .o_nav_link_btn,
+#top .btn.text-reset {
+    color: var(--pw-cream-dim);
+    font-size: 13.5px;
+    font-weight: 600;
+    border-radius: 100px;
+    transition: background 0.2s ease, color 0.2s ease;
+}
+
+// Padding mas ajustado en los items de menu: le da aire al pill para que Odoo colapse
+// menos items en el boton "+".
+#top .top_menu .nav-link {
+    padding: 9px 10px;
+}
+
+#top .nav-link:hover,
+#top .nav-link:focus-visible,
+#top .dropdown-toggle:hover,
+#top .o_nav_link_btn:hover,
+#top .btn.text-reset:hover {
+    background: rgba(246, 241, 234, 0.07);
+    color: var(--pw-cream);
+}
+
+// El link con borde ("Iniciar sesion") traia el borde por defecto, casi invisible.
+#top .o_nav_link_btn {
+    border-color: var(--pw-line-strong) !important;
+}
+
+// CTA del header. #top no lleva clase de combo (o_cc*), asi que no hereda los colores de la
+// paleta: se fijan explicitamente. Texto violeta oscuro sobre turquesa = 5,7:1; blanco daria
+// 2,6:1 y fallaria WCAG AA.
+#top .btn-primary,
+#top .btn_cta {
+    background-color: var(--pw-teal);
+    border-color: var(--pw-teal);
+    color: #150C24;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+}
+
+#top .btn-primary:hover,
+#top .btn_cta:hover {
+    background-color: var(--pw-teal-glow);
+    border-color: var(--pw-teal-glow);
+    color: #150C24;
+}
+
+// Los desplegables (idioma, usuario, "+") son paneles blancos por defecto: sobre un sitio
+// oscuro cortan la lectura.
+#top .dropdown-menu {
+    background-color: var(--pw-card);
+    border: 1px solid var(--pw-line-strong);
+    border-radius: 14px;
+}
+
+#top .dropdown-menu .dropdown-item {
+    color: var(--pw-cream-dim);
+}
+
+#top .dropdown-menu .dropdown-item:hover,
+#top .dropdown-menu .dropdown-item:focus {
+    background-color: rgba(246, 241, 234, 0.07);
+    color: var(--pw-cream);
+}
+
+#top .top_menu .nav-item.active > .nav-link {
+    color: var(--pw-teal);
+}
+
+// --- panel desplegable del celular (offcanvas del hamburger) ---
+// Salia TURQUESA entero: la paleta define 'menu': 4 y el combo 4 es el acento (#56AEA0).
+// En escritorio no se notaba porque #top .navbar se repinta a mano en violeta, pero el
+// offcanvas no es un .navbar y se quedaba con el combo crudo. Encima, el crema al 64% que
+// #top .nav-link le pone a los enlaces da ~1,6:1 sobre ese turquesa: el menu era casi
+// ilegible. Se lo lleva al violeta de superficie, donde el mismo crema da ~6,5:1.
+#top .o_navbar_mobile {
+    background-color: var(--pw-bg-soft);
+    border-left: 1px solid var(--pw-line-strong);
+    color: var(--pw-cream-dim);
+}
+
+// Los separadores entre items son .border-top de Bootstrap.
+#top .o_navbar_mobile .top_menu .nav-item {
+    border-color: var(--pw-line) !important;
+}
+
+// #top .nav-link redondea a 100px para el pill del escritorio; en la lista del panel el hover
+// tiene que ser una banda de lado a lado, no una pastilla flotando.
+#top .o_navbar_mobile .top_menu .nav-link {
+    border-radius: 0;
+    font-size: 15px;
+}
+
+// La X de cerrar es un SVG negro de Bootstrap, pensado para panel claro: sobre el violeta
+// desaparece.
+#top .o_navbar_mobile .btn-close {
+    filter: invert(1) grayscale(100%) brightness(200%);
+    opacity: 0.7;
+}
+
+#top .o_navbar_mobile .btn-close:hover,
+#top .o_navbar_mobile .btn-close:focus-visible {
+    opacity: 1;
+}
+
+// El buscador del panel queda del mismo violeta que el panel y se pierde: se lo sube al
+// violeta de tarjeta para que se lea como un campo.
+#top .o_navbar_mobile .oe_search_box,
+#top .o_navbar_mobile .oe_search_button {
+    background-color: var(--pw-card) !important;
+    color: var(--pw-cream);
+}
+
+#top .o_navbar_mobile .oe_search_box::placeholder {
+    color: var(--pw-cream-faint);
+}
+
+// --- footer ---
+footer.o_footer,
+#bottom {
+    background: var(--pw-bg);
+    color: var(--pw-cream-dim);
+}
+
+footer.o_footer h5,
+footer.o_footer .h5 {
+    font-size: 11.5px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--pw-teal);
+    font-weight: 700;
+    margin-bottom: 18px;
+}
+
+footer.o_footer a {
+    color: var(--pw-cream-dim);
+    font-weight: 500;
+}
+
+footer.o_footer a:hover {
+    color: var(--pw-cream);
+}
+
+// cream-faint (40%) sobre el violeta da ~3,2:1 y no pasa AA para texto chico; cream-dim
+// (64%) da ~6,5:1.
+.o_footer_copyright {
+    border-top: 1px solid var(--pw-line);
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--pw-cream-dim);
+}
+
+// .text-muted de Bootstrap y los links del copyright traen sus propios colores, pensados para
+// fondo claro. Se fuerzan al crema del footer.
+footer.o_footer .o_footer_copyright .text-muted,
+footer.o_footer .o_footer_copyright .o_footer_copyright_name {
+    color: var(--pw-cream-dim) !important;
+}
+
+footer.o_footer .o_footer_copyright a:not(.badge) {
+    color: var(--pw-cream-dim);
+}
+
+footer.o_footer .o_footer_copyright a:not(.badge):hover {
+    color: var(--pw-cream);
+}
+
+@media (prefers-reduced-motion: reduce) {
+    html {
+        scroll-behavior: auto;
+    }
+    #top .top_menu .nav-link {
+        transition: none;
+    }
+}
+
+// ---------------------------------------------------------------------------------------
+// Footer de marca (views/footer.xml). Namespaceado bajo .pw_footer para no tocar el footer
+// de los otros sitios de la instancia, que comparten el mismo web.assets_frontend.
+// ---------------------------------------------------------------------------------------
+.pw_footer {
+    background: var(--pw-bg, #150C24);
+    border-top: 1px solid var(--pw-line-strong);
+    padding: 64px 0 56px;
+}
+
+.pw_footer .wrap {
+    max-width: 1180px;
+    margin: 0 auto;
+    padding: 0 28px;
+}
+
+.pw_footer .pw_footer_grid {
+    display: grid;
+    grid-template-columns: 2fr 1fr 1fr;
+    gap: 48px;
+}
+
+.pw_footer_logo {
+    height: 38px;
+    width: auto;
+    margin-bottom: 18px;
+}
+
+.pw_footer_claim {
+    font-weight: 700;
+    font-size: 15px;
+    color: var(--pw-cream);
+    margin-bottom: 10px;
+}
+
+.pw_footer_desc {
+    font-size: 14.5px;
+    line-height: 1.6;
+    color: var(--pw-cream-dim);
+    max-width: 380px;
+    margin: 0;
+}
+
+.pw_footer_col h6 {
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    font-size: 12.5px;
+    font-weight: 700;
+    color: var(--pw-cream-faint);
+    margin-bottom: 16px;
+}
+
+.pw_footer_col ul {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+}
+
+.pw_footer_col li + li {
+    margin-top: 10px;
+}
+
+.pw_footer_col a,
+.pw_footer_col span {
+    font-size: 14.5px;
+    color: var(--pw-cream-dim);
+    text-decoration: none;
+    transition: color 0.2s ease;
+}
+
+.pw_footer_col a:hover {
+    color: var(--pw-teal);
+}
+
+@media (max-width: 980px) {
+    .pw_footer .pw_footer_grid {
+        grid-template-columns: 1fr;
+        gap: 36px;
+    }
+}

@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+	<record id="primate_helpdesk_remitente_company_view_form" model="ir.ui.view">
+		<field name="name">res.company.form.primate.remitente</field>
+		<field name="model">res.company</field>
+		<field name="inherit_id" ref="base.view_company_form"/>
+		<field name="arch" type="xml">
+			<xpath expr="//page[@name='general_info']//field[@name='email']" position="after">
+				<field name="primate_helpdesk_sender_email" widget="email"
+					   string="Remitente de soporte"
+					   placeholder="soporte@empresa.com"/>
+				<field name="primate_helpdesk_sender_mail_server_id"
+					   string="Servidor saliente de soporte"
+					   options="{'no_create': True}"/>
+			</xpath>
+		</field>
+	</record>
+</odoo>

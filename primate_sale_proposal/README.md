@@ -1,0 +1,239 @@
+# primate_sale_proposal
+
+Convierte una cotización de Odoo en la **propuesta comercial de Primate**: la
+misma cotización, navegable en el portal con el diseño de la agencia y
+descargable en un PDF que reproduce la plantilla, firma incluida.
+
+| | |
+|---|---|
+| Versión | 19.0.1.0.0 |
+| Depende de | `primate_sale_estimation`, `sale_management`, `portal` |
+| Licencia | LGPL-3 |
+| Enterprise | no hace falta: ni Knowledge, ni Sign, ni Documents |
+
+## Cómo se usa
+
+1. En la cotización, pestaña **Propuesta** → activar **Generar propuesta**.
+   Con el interruptor apagado la cotización se comporta como una cotización
+   estándar de Odoo: ni el portal ni el PDF cambian en nada.
+2. Completar los recuadros de las tres páginas. Cada recuadro es un campo
+   HTML y puede enlazar opcionalmente un **artículo**.
+3. En la pestaña **Estimación**, marcar las líneas que viajan a la propuesta
+   con **Mostrar en la propuesta** y elegirles la sección:
+
+   | Sección | Dónde sale |
+   |---|---|
+   | `apps` | "Aplicaciones contempladas" (página 02) |
+   | `processes` | "Procesos y funcionalidades" (página 02) |
+   | `integrations` | "Datos, integraciones y límites" (página 02) |
+
+   En "Aplicaciones contempladas" cada línea se muestra con el **ícono del
+   producto componente** (su `image_128`), el nombre y el texto para el
+   cliente, **deduplicadas por componente**: si Contabilidad tiene horas de
+   senior y de junior, el cliente ve Contabilidad una sola vez.
+
+**Las horas y los precios de la estimación nunca se muestran** en las secciones
+de propuesta. Lo único económico que ve el cliente es la cotización estándar.
+
+## Qué se arma solo
+
+| Página | Contenido |
+|---|---|
+| Portada | Arte de la agencia + nombre del cliente y fecha, como texto |
+| 01 Contexto y objetivos | Tu empresa · Situación actual · Prioridades |
+| 02 Solución y alcance | Aplicaciones (de la estimación) · Procesos · Datos e integraciones |
+| 03 Implementación | Las tres fases + el bloque de cierre "¿Qué necesitamos para avanzar?" |
+| Contraportada | Patrón de la agencia + el sitio de la compañía |
+
+Las secciones sin nada escrito **no se imprimen**. Si la propuesta está
+activada pero no hay contenido, el PDF sale como el estándar.
+
+## Portal
+
+Se hereda `sale.sale_order_portal_content`, no se reescribe: la **propuesta
+económica y la firma siguen siendo las nativas de Odoo**, solo con tipografía
+y colores de marca.
+
+La navegación lateral no se arma a mano. Odoo la genera a partir de los `h2`
+que encuentra dentro de `#quote_content`
+(`portal/static/src/interactions/sidebar.js`), así que cada sección abre con
+un `h2` que es además el volanta del diseño. Queda:
+
+> Cotización → 01 Contexto → 02 Solución → 03 Implementación → 04 Propuesta
+> económica → 05 Firma
+
+Las secciones reproducen la maqueta de la agencia: volanta, badge de banana,
+título y bajada centrados, y los recuadros en crema con el cuerpo en itálica,
+igual que en el PDF.
+
+**Montserrat se carga con `@font-face` también acá**, no alcanza con nombrarla.
+El tema del sitio declara Poppins y nada más, así que sin esas caras la
+propuesta cae a la sans-serif del sistema en cualquier computadora donde
+Montserrat no esté instalada — que es la de casi todos los clientes. Los
+archivos salen del core de `web`, los mismos que usa el PDF, y la familia se
+llama `MontserratPP` para no pisar lo que pueda declarar el tema.
+
+## PDF
+
+La propuesta **no es un reporte aparte**: se concatena dentro del PDF que
+genera `sale.action_report_saleorder`. Eso importa porque ese es el mismo PDF
+que se descarga del portal y el que Odoo adjunta al chatter cuando el cliente
+firma, así que la propuesta viaja con la firma sin hacer nada extra.
+
+Orden: **portada → 01, 02, 03 → cotización estándar (con firma) →
+contraportada**.
+
+El enganche es `_render_qweb_pdf_prepare_streams`, el mismo que usa
+`sale_pdf_quote_builder` del core. **No dependemos de ese módulo**: solo del
+gancho, que está en `base`.
+
+### El patrón de bananas detrás de la cotización
+
+Las hojas de la cotización estándar llevan el patrón de la agencia de fondo,
+atenuado al 45 % sobre blanco para que no compita con la tabla de precios y
+para que la hoja quede del mismo color que las páginas 01 a 03.
+
+**No se toca la plantilla de `sale` ni su CSS.** La cotización de Odoo no pinta
+fondo, así que alcanza con dibujar el patrón primero y su contenido encima, ya
+en el PDF (`_apply_sheet_background`). Se hace así y no con CSS porque
+wkhtmltopdf maqueta el documento como una tira continua y después la corta en
+páginas: un `background-image` se desalinea respecto de los cortes.
+
+Detalles que importan:
+
+- El fondo sale de un PNG convertido a PDF con Pillow, **sin pasar por QWeb**,
+  así que no necesita que wkhtmltopdf alcance el servidor por HTTP ni depende
+  de `report.url`.
+- Se usan `scale_to` y `merge_page`, que son los únicos nombres presentes tanto
+  en PyPDF2 2.x como en pypdf 3 y 4. `odoo.tools.pdf` elige una u otra
+  implementación según el entorno, así que no se puede usar
+  `merge_transformed_page`, que solo existe en las nuevas.
+- `merge_page` no copia las anotaciones, que es donde viven los enlaces de la
+  cotización: se copian a mano.
+- El patrón va a **100 dpi**, no a 150: se embebe una vez por hoja, y a 100 dpi
+  no se distingue ni ampliado al 300 % pero ocupa la mitad (~44 KB por hoja).
+
+### Detalles de maquetado que no son obvios
+
+- El motor es **wkhtmltopdf**: nada de flex ni grid. Todo con tablas y medidas
+  en mm.
+- Cada sección es una tabla con `thead`, para que **el volanta y el badge se
+  repitan** si un recuadro largo parte de página.
+- El cuerpo va en **una fila por bloque**, no en una fila gigante:
+  wkhtmltopdf no parte una fila de tabla, y con un solo `<tr>` empujaba todo
+  el contenido a la página siguiente dejando una página con solo el
+  encabezado.
+- El `div.article` **no es decorativo**: Odoo extrae de ahí el cuerpo de cada
+  documento y lo reenvuelve en `web.minimal_layout`, que es lo que agrega el
+  `<base href>` y el charset. Sin ese envoltorio wkhtmltopdf no resuelve
+  ninguna URL relativa y el acentuado sale roto.
+- Odoo le pone la clase `container` al `body`, que es Bootstrap y deja ~11 mm
+  de padding. En un A4 a sangre eso se ve como una franja blanca en el borde,
+  por eso el CSS la neutraliza.
+- Tipografía **Montserrat**, que ya viene en el core de Odoo
+  (`web/static/fonts/google/Montserrat/`) y también está en Odoo.sh: no se
+  duplican las fuentes en este módulo.
+
+### Fuentes en local (macOS)
+
+En el Mac de desarrollo el PDF sale en Helvetica, no en Montserrat. **No es
+del módulo**: ese `wkhtmltopdf` no carga ninguna fuente web, ni siquiera por
+data URI ni la Montserrat instalada en el sistema, y el reporte estándar de
+Odoo también sale en Helvetica. En Odoo.sh (Linux) carga normalmente.
+
+Para comprobarlo:
+
+```sh
+wkhtmltopdf --version   # 0.12.6 (with patched qt)
+```
+
+### Render en local
+
+wkhtmltopdf resuelve las imágenes y las fuentes por HTTP contra
+`report.url`, y si no está, contra `web.base.url`. En la base local
+`web.base.url` apunta a producción, así que hace falta:
+
+```sql
+INSERT INTO ir_config_parameter (key, value, create_uid, write_uid, create_date, write_date)
+VALUES ('report.url', 'http://localhost:19094', 1, 1, now(), now())
+ON CONFLICT (key) DO UPDATE SET value = excluded.value;
+```
+
+Sin eso el PDF sale sin portada, sin contraportada y con los acentos rotos.
+**No tocar `web.base.url`**, que es lo que usan los enlaces que se mandan al
+cliente.
+
+## Artículos
+
+`primate.proposal.article` reemplaza a Knowledge, que es de Enterprise. Son
+páginas publicadas con el estilo de la propuesta, en
+`/proposal/article/<id>?access_token=...`, con acceso por token igual que la
+cotización en el portal.
+
+- En el **portal** el recuadro muestra su texto (o el resumen del artículo si
+  el recuadro está vacío) más un enlace "Ver más".
+- En el **PDF** muestra el texto, la **URL absoluta** y un **QR**, generado con
+  la ruta nativa `/report/barcode/`.
+
+Se administran en **Ventas → Configuración → Artículos de propuesta**.
+
+El diseño está preparado para que un futuro `primate_sale_proposal_knowledge`
+permita enlazar artículos de Knowledge en Enterprise: los recuadros consumen
+el artículo por `_get_proposal_article_url()` y por `name` / `body`, no por
+este modelo en concreto. **Ese puente no está implementado.**
+
+## Plantillas de cotización
+
+`sale.order.template` tiene los mismos campos como valores por defecto,
+incluido `proposal_enabled`. Al elegir la plantilla se copian **solo los
+recuadros que la plantilla tiene escritos**, así una plantilla que solo define
+la página 03 no borra lo ya redactado para las páginas 01 y 02.
+
+Los textos genéricos de la agencia para la página 03 van cargados en la
+plantilla "Implementación Odoo estándar" (ver `scripts/load_fugran_demo.py`).
+
+## Assets de la agencia
+
+El arte sale del PDF de la agencia (`docs/agencia/`), que es A3 vertical y
+casi todo vectorial. `docs/agencia/extraer_assets.py` lo rasteriza a A4,
+quita los textos placeholder **a nivel de contenido del PDF** (sin pintar un
+rectángulo encima, de modo que el patrón de bananas queda intacto) y deja en
+`static/src/img/`:
+
+| Archivo | Qué es |
+|---|---|
+| `portada_fondo.png` | Portada sin el nombre del cliente ni la fecha |
+| `contraportada_fondo.png` | Patrón, sin el texto del sitio |
+| `banana_badge.png` | El badge del encabezado, con transparencia |
+| `componente_placeholder.png` | Ícono por defecto de un componente sin imagen |
+| `fondo_hoja.png` | El patrón al 45 %, de fondo de la cotización |
+
+```sh
+.venv/bin/python docs/agencia/extraer_assets.py
+```
+
+Los colores están muestreados del PDF, **no de la guía de marca**, que difiere:
+
+| | Guía | PDF de la agencia |
+|---|---|---|
+| Violeta | `#362255` | **`#332158`** |
+| Teal | `#56AEA0` | **`#50B1A1`** |
+| Crema | `#F6F1EB` | **`#F2EBE2`** |
+
+## Pruebas
+
+```sh
+cd ~/Desktop/Odoo/shared/odoo/community-19.0
+../../clients/primate-innobyt/.venv/bin/python odoo-bin \
+    --config ../../clients/primate-innobyt/primate-innobyt.conf \
+    -u primate_sale_proposal --test-enable \
+    --test-tags=/primate_sale_proposal --stop-after-init
+```
+
+Hay que **parar el servidor antes**: la corrida levanta su propio HTTP en el
+mismo puerto.
+
+Las pruebas del PDF trabajan sobre el **HTML de los reportes**, no sobre los
+bytes del PDF: dentro de una transacción de test wkhtmltopdf no llega al
+servidor para resolver los assets y devuelve un PDF vacío. El HTML es lo que
+escribe este módulo; que wkhtmltopdf lo imprima es responsabilidad de Odoo.
