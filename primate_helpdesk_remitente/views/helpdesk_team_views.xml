@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+	<record id="primate_helpdesk_remitente_team_view_form" model="ir.ui.view">
+		<field name="name">helpdesk.team.form.primate.remitente</field>
+		<field name="model">helpdesk.team</field>
+		<field name="inherit_id" ref="helpdesk.helpdesk_team_view_form"/>
+		<field name="arch" type="xml">
+			<xpath expr="//setting[@id='alias_channels']" position="after">
+				<setting id="primate_sender" string="Remitente de las respuestas"
+						 help="Las respuestas al cliente salen desde el correo del equipo y no desde el del usuario que escribe">
+					<field name="primate_sender_active"/>
+					<div invisible="not primate_sender_active" class="mt16">
+						<div class="o_row">
+							<label for="primate_sender_name" class="o_light_label"/>
+							<field name="primate_sender_name" placeholder="Soporte Primate"/>
+						</div>
+						<div class="o_row">
+							<label for="primate_sender_email" class="o_light_label"/>
+							<field name="primate_sender_email" widget="email"
+								   placeholder="vacío = alias del equipo"/>
+						</div>
+						<div class="o_row">
+							<label for="primate_sender_mail_server_id" class="o_light_label"/>
+							<field name="primate_sender_mail_server_id"
+								   options="{'no_create': True}"
+								   placeholder="vacío = el que elija Odoo"/>
+						</div>
+						<p class="text-muted ps-1 mt-2">
+							<i class="fa fa-lightbulb-o" role="img"/>
+							<span class="ms-2">El autor real se sigue registrando en el chatter; solo cambia lo que ve el cliente.</span>
+						</p>
+					</div>
+				</setting>
+			</xpath>
+		</field>
+	</record>
+	<record id="primate_helpdesk_remitente_team_view_tree" model="ir.ui.view">
+		<field name="name">helpdesk.team.list.primate.remitente</field>
+		<field name="model">helpdesk.team</field>
+		<field name="inherit_id" ref="helpdesk.helpdesk_team_view_tree"/>
+		<field name="arch" type="xml">
+			<field name="name" position="after">
+				<field name="primate_sender_active" optional="hide"/>
+				<field name="primate_sender_name" optional="hide"/>
+				<field name="primate_sender_email" optional="hide" widget="email"/>
+			</field>
+		</field>
+	</record>
+</odoo>
