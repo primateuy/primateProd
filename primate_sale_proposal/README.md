@@ -220,6 +220,35 @@ Los colores están muestreados del PDF, **no de la guía de marca**, que difiere
 | Teal | `#56AEA0` | **`#50B1A1`** |
 | Crema | `#F6F1EB` | **`#F2EBE2`** |
 
+## Quién lo ve y dónde
+
+Igual que en `primate_sale_estimation`, con una diferencia que importa: acá el
+flag por compañía no es sólo comodidad. El arte de la propuesta es **el de la
+agencia de Primate** — la portada, el patrón de bananas, el badge del
+encabezado —, así que una compañía que lo prenda sin querer le manda al cliente
+un PDF con la marca equivocada. Por eso arranca apagado en todas.
+
+* **Flag por compañía**: *Ventas › Ajustes › «Propuesta comercial»*
+  (`res.company.sale_proposal_enabled`). El ajuste ni aparece si la compañía no
+  tiene antes la estimación habilitada, porque los listados de aplicaciones y
+  procesos salen de las líneas de estimación marcadas.
+* **Grupo**: *Propuesta comercial*, segundo escalón del privilegio «Estimación
+  y propuesta». Implica el grupo de estimación.
+
+Las dos condiciones viajan juntas en `sale.order._proposal_is_active()`, que es
+lo que consultan el PDF, el portal y `_has_proposal_content()`. No se repiten
+como un `and` en cada lugar a propósito: si se olvidara en uno solo, una
+cotización vieja con el interruptor ya marcado seguiría generando la propuesta
+en una compañía que la tiene apagada. El interruptor de la cotización
+(`proposal_enabled`) no se toca nunca: manda la compañía.
+
+Lo que **no** mira la compañía es la ruta pública de los artículos
+(`/proposal/article/<id>`): el acceso ahí es por token, como el de la
+cotización en el portal.
+
+Al actualizar, `migrations/19.0.1.1.0/post-migrate.py` prende el flag sólo en
+las compañías que ya tienen cotizaciones con la propuesta activada.
+
 ## Pruebas
 
 ```sh

@@ -65,7 +65,7 @@ class IrActionsReport(models.Model):
         if self._get_report(report_ref).report_name != REPORTE_COTIZACION:
             return self.env["sale.order"]
         ordenes = self.env["sale.order"].browse(res_ids or []).exists()
-        con_propuesta = ordenes.filtered("proposal_enabled")
+        con_propuesta = ordenes.filtered(lambda o: o._proposal_is_active())
         for orden in con_propuesta - con_propuesta.filtered(
             lambda o: o._has_proposal_content()
         ):

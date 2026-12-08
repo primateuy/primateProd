@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <!--
+        Segundo grupo del privilegio que abre `primate_sale_estimation`. Al
+        estar los dos en el mismo privilegio, la ficha del usuario los dibuja
+        como un desplegable: o estimacion, o propuesta (que incluye la
+        estimacion), o nada.
+    -->
+    <record id="group_sale_proposal" model="res.groups">
+        <field name="name">Propuesta comercial</field>
+        <field name="sequence">20</field>
+        <field name="privilege_id"
+               ref="primate_sale_estimation.res_groups_privilege_primate_sale"/>
+        <field name="implied_ids"
+               eval="[(4, ref('primate_sale_estimation.group_sale_estimation'))]"/>
+        <field name="comment">Redacta la propuesta comercial de la cotización y administra los artículos.</field>
+    </record>
+
+</odoo>

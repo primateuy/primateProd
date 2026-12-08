@@ -48,6 +48,33 @@ class SaleOrder(models.Model):
         help="Si está apagado, la cotización se comporta como una cotización "
              "estándar de Odoo: ni el portal ni el PDF cambian.",
     )
+    proposal_available = fields.Boolean(
+        string="Propuesta habilitada en la compañía",
+        compute="_compute_proposal_available",
+    )
+
+    @api.depends("company_id.sale_proposal_enabled")
+    def _compute_proposal_available(self):
+        """Lee el flag de la compañía con `sudo`.
+
+        Este campo se evalúa también para un cliente del portal, que no tiene
+        lectura sobre la compañía de la cotización. El flag no es un dato
+        sensible: es si la función existe o no.
+        """
+        for orden in self:
+            orden.proposal_available = orden.company_id.sudo().sale_proposal_enabled
+
+    def _proposal_is_active(self):
+        """Única respuesta a "¿esta cotización lleva propuesta?".
+
+        Las dos condiciones tienen que viajar juntas a todos lados — el PDF,
+        el portal y la vista —, así que vive en un solo método en vez de
+        repetirse como un `and` en cada uno. Si no, una cotización vieja con
+        ``proposal_enabled`` ya marcado seguiría generando la propuesta en una
+        compañía que la tiene apagada.
+        """
+        self.ensure_one()
+        return bool(self.proposal_enabled and self.proposal_available)
 
     # --- Recuadros de la pagina 01: contexto y objetivos ------------------
     proposal_company = fields.Html(string="Tu empresa", sanitize_attributes=False)
@@ -259,7 +286,7 @@ class SaleOrder(models.Model):
     def _has_proposal_content(self):
         """Si hay algo que mostrar, mas alla del interruptor."""
         self.ensure_one()
-        if not self.proposal_enabled:
+        if not self._proposal_is_active():
             return False
         return any(seccion["boxes"] for seccion in self._get_proposal_sections())
 

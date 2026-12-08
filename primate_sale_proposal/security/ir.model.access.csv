@@ -1,3 +1,3 @@
 id,name,model_id:id,group_id:id,perm_read,perm_write,perm_create,perm_unlink
-access_proposal_article_salesman,primate.proposal.article vendedor,model_primate_proposal_article,sales_team.group_sale_salesman,1,1,1,0
-access_proposal_article_manager,primate.proposal.article responsable,model_primate_proposal_article,sales_team.group_sale_manager,1,1,1,1
+access_proposal_article_salesman,primate.proposal.article vendedor (solo lectura),model_primate_proposal_article,sales_team.group_sale_salesman,1,0,0,0
+access_proposal_article_proposal,primate.proposal.article propuesta,model_primate_proposal_article,primate_sale_proposal.group_sale_proposal,1,1,1,1
