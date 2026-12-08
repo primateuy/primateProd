@@ -20,14 +20,45 @@ html {
 #top .navbar {
     max-width: 1280px;
     margin: 0 auto;
-    min-height: 66px;
     padding: 0 10px 0 22px;
     background: rgba(21, 12, 36, 0.65);
-    backdrop-filter: blur(18px) saturate(140%);
-    -webkit-backdrop-filter: blur(18px) saturate(140%);
     border: 1px solid var(--pw-line-strong);
     border-radius: 100px;
     box-shadow: none;
+}
+
+// El blur va SOLO en la barra de escritorio, nunca en la del celular.
+//
+// backdrop-filter convierte al elemento en bloque contenedor de sus descendientes
+// position:fixed. El offcanvas del menu mobile (#top_menu_collapse_mobile) es fixed y vive
+// DENTRO de la barra mobile: con el blur puesto en el .navbar quedaba anclado al pill en vez
+// de al viewport, y en estado cerrado (translateX(100%)) se iba ~320px a la derecha del pill.
+// Eso le daba a TODAS las paginas 711px de ancho real contra 390 de pantalla: scroll lateral,
+// y el navegador del celular achicando el sitio entero para que entre (innerHeight 1211 en vez
+// de 844), que es el "se ve rara" que se reporto. Abierto, ademas, el panel salia despegado
+// del borde (left 27px, top 17px) y sin tomar el alto de la pantalla.
+// [VERIFICADO] en www.primate.uy con el blur anulado: scrollWidth vuelve a 390 y el panel
+// abre en top 0 con el alto completo del viewport.
+// La barra de escritorio no tiene offcanvas adentro, y el modal de busqueda Odoo lo saca del
+// nav en runtime (verificado: nav.contains(modal) == false), asi que ahi el blur es seguro.
+#top .navbar:not(.o_header_mobile) {
+    backdrop-filter: blur(18px) saturate(140%);
+    -webkit-backdrop-filter: blur(18px) saturate(140%);
+}
+
+// Sin blur el pill necesita mas cuerpo para que el contenido no se transparente al scrollear.
+// El padding tambien se achica: a 390px de ancho los 22px de la izquierda comen el logo.
+#top .o_header_mobile {
+    background: rgba(21, 12, 36, 0.94);
+    padding: 0 6px 0 14px;
+}
+
+// La altura del pill va en .o_main_nav, NO en el .navbar. Odoo deja el .navbar en
+// display:block y mete el flex real (con align-items:center) en el .container interno:
+// con min-height en el .navbar el contenido mide 38px, queda pegado arriba y sobran ~26px
+// muertos abajo. Puesta aca, el flex centra los items y el pill toma la altura de su hijo.
+#top .navbar > .o_main_nav {
+    min-height: 64px;
 }
 
 // El logo es el lockup HORIZONTAL de marca (isologo + PRIMATE + bajada), recortado al arte y
@@ -114,6 +145,54 @@ html {
 
 #top .top_menu .nav-item.active > .nav-link {
     color: var(--pw-teal);
+}
+
+// --- panel desplegable del celular (offcanvas del hamburger) ---
+// Salia TURQUESA entero: la paleta define 'menu': 4 y el combo 4 es el acento (#56AEA0).
+// En escritorio no se notaba porque #top .navbar se repinta a mano en violeta, pero el
+// offcanvas no es un .navbar y se quedaba con el combo crudo. Encima, el crema al 64% que
+// #top .nav-link le pone a los enlaces da ~1,6:1 sobre ese turquesa: el menu era casi
+// ilegible. Se lo lleva al violeta de superficie, donde el mismo crema da ~6,5:1.
+#top .o_navbar_mobile {
+    background-color: var(--pw-bg-soft);
+    border-left: 1px solid var(--pw-line-strong);
+    color: var(--pw-cream-dim);
+}
+
+// Los separadores entre items son .border-top de Bootstrap.
+#top .o_navbar_mobile .top_menu .nav-item {
+    border-color: var(--pw-line) !important;
+}
+
+// #top .nav-link redondea a 100px para el pill del escritorio; en la lista del panel el hover
+// tiene que ser una banda de lado a lado, no una pastilla flotando.
+#top .o_navbar_mobile .top_menu .nav-link {
+    border-radius: 0;
+    font-size: 15px;
+}
+
+// La X de cerrar es un SVG negro de Bootstrap, pensado para panel claro: sobre el violeta
+// desaparece.
+#top .o_navbar_mobile .btn-close {
+    filter: invert(1) grayscale(100%) brightness(200%);
+    opacity: 0.7;
+}
+
+#top .o_navbar_mobile .btn-close:hover,
+#top .o_navbar_mobile .btn-close:focus-visible {
+    opacity: 1;
+}
+
+// El buscador del panel queda del mismo violeta que el panel y se pierde: se lo sube al
+// violeta de tarjeta para que se lea como un campo.
+#top .o_navbar_mobile .oe_search_box,
+#top .o_navbar_mobile .oe_search_button {
+    background-color: var(--pw-card) !important;
+    color: var(--pw-cream);
+}
+
+#top .o_navbar_mobile .oe_search_box::placeholder {
+    color: var(--pw-cream-faint);
 }
 
 // --- footer ---
