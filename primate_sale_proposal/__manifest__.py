@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 {
     "name": "Propuesta comercial Primate",
-    "version": "19.0.1.0.0",
+    "version": "19.0.1.1.0",
     "summary": "Convierte la cotización en la propuesta comercial de Primate, "
                "navegable en el portal y descargable en PDF",
     "description": """
@@ -34,7 +34,9 @@ portal con el mismo estilo: reemplazan a Knowledge, que es de Enterprise.
         "portal",
     ],
     "data": [
+        "security/sale_proposal_groups.xml",
         "security/ir.model.access.csv",
+        "views/res_config_settings_views.xml",
         "report/paperformat.xml",
         "report/proposal_reports.xml",
         "report/proposal_templates.xml",
@@ -50,6 +52,7 @@ portal con el mismo estilo: reemplazan a Knowledge, que es de Enterprise.
             "primate_sale_proposal/static/src/scss/proposal_portal.scss",
         ],
     },
+    "post_init_hook": "post_init_hook",
     "installable": True,
     "application": False,
 }

@@ -6,6 +6,6 @@
               parent="sale.menu_sale_config"
               action="action_proposal_article"
               sequence="90"
-              groups="sales_team.group_sale_manager"/>
+              groups="primate_sale_proposal.group_sale_proposal"/>
 
 </odoo>

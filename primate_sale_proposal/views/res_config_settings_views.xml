@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <record id="res_config_settings_view_form" model="ir.ui.view">
+        <field name="name">res.config.settings.view.form.inherit.primate.proposal</field>
+        <field name="model">res.config.settings</field>
+        <!--
+            Mayor que la de `primate_sale_estimation` (16, la de por defecto)
+            para que este ajuste quede debajo del de estimacion. Se apunta al
+            bloque de Odoo y no al ajuste del otro modulo: dos vistas hijas de
+            la misma vista padre no tienen garantizado el orden entre si.
+        -->
+        <field name="priority" eval="20"/>
+        <field name="inherit_id" ref="sale.res_config_settings_view_form"/>
+        <field name="arch" type="xml">
+            <block name="quotation_order_setting_container" position="inside">
+                <!--
+                    La propuesta se apoya en la estimacion para armar los
+                    listados de aplicaciones y procesos, asi que no se ofrece
+                    suelta: sin estimacion, el ajuste ni aparece.
+                -->
+                <setting id="primate_sale_proposal_setting"
+                         company_dependent="1"
+                         string="Propuesta comercial"
+                         help="El portal y el PDF de la cotización incorporan la propuesta con el diseño de la agencia"
+                         invisible="not sale_estimation_enabled">
+                    <field name="sale_proposal_enabled"/>
+                </setting>
+            </block>
+        </field>
+    </record>
+
+</odoo>

@@ -19,7 +19,7 @@
 
     <!-- Secciones 01, 02 y 03, antes del contenido economico -->
     <xpath expr="//section[@id='details']" position="before">
-        <t t-if="report_type == 'html' and sale_order.proposal_enabled">
+        <t t-if="report_type == 'html' and sale_order._proposal_is_active()">
             <t t-foreach="sale_order._get_proposal_sections()" t-as="section">
                 <section t-if="section['boxes']"
                          class="o_pp_section"
@@ -100,7 +100,7 @@
     <!-- Entrada de firma en la navegacion, cuando ya esta firmada -->
     <xpath expr="//section[@id='signature']" position="before">
         <h2 class="o_pp_kicker"
-            t-if="report_type == 'html' and sale_order.proposal_enabled and sale_order.signature">
+            t-if="report_type == 'html' and sale_order._proposal_is_active() and sale_order.signature">
             05 - FIRMA
         </h2>
     </xpath>

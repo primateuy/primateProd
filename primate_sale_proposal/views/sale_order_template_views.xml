@@ -23,7 +23,10 @@
 
             <xpath expr="//notebook[@name='main_book']/page[@name='estimation']"
                    position="after">
-                <page string="Propuesta" name="proposal">
+                <page string="Propuesta" name="proposal"
+                      groups="primate_sale_proposal.group_sale_proposal"
+                      invisible="not proposal_available">
+                    <field name="proposal_available" invisible="1"/>
                     <group>
                         <field name="proposal_enabled"/>
                     </group>

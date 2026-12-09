@@ -13,11 +13,18 @@
                        string="Generada" widget="boolean"/>
             </xpath>
 
-            <!-- La pestaña de estimacion, solo para vendedores -->
+            <!--
+                La pestaña de estimacion. Hacen falta las dos guardas: el
+                grupo dice quien la puede usar y el flag de la compania dice
+                si existe en esta compania. Un grupo es global, asi que por si
+                solo no alcanza en un entorno multiempresa.
+            -->
             <xpath expr="//page[@name='order_lines']" position="after">
                 <page string="Estimación"
                       name="estimation"
-                      groups="sales_team.group_sale_salesman">
+                      groups="primate_sale_estimation.group_sale_estimation"
+                      invisible="not estimation_available">
+                    <field name="estimation_available" invisible="1"/>
                     <field name="estimation_is_editable" invisible="1"/>
                     <div class="alert alert-info" role="status"
                          invisible="estimation_is_editable">

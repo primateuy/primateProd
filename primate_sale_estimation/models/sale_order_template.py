@@ -21,6 +21,23 @@ class SaleOrderTemplate(models.Model):
         string="Líneas de estimación",
         copy=True,
     )
+    estimation_available = fields.Boolean(
+        string="Estimación habilitada en la compañía",
+        compute="_compute_estimation_available",
+    )
+
+    @api.depends("company_id.sale_estimation_enabled")
+    def _compute_estimation_available(self):
+        """Igual que en la cotización, pero la plantilla puede no tener compañía.
+
+        Una plantilla sin compañía sirve a todas, así que se resuelve contra la
+        compañía activa del usuario que la está mirando.
+        """
+        for plantilla in self:
+            compania = plantilla.company_id or self.env.company
+            plantilla.estimation_available = (
+                compania.sudo().sale_estimation_enabled
+            )
 
 
 class SaleOrder(models.Model):

@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 {
     "name": "Estimación en la cotización",
-    "version": "19.0.1.0.0",
+    "version": "19.0.1.1.0",
     "summary": "Pestaña de estimación interna en la cotización, con generación "
                "de líneas de venta por producto destino",
     "description": """
@@ -30,11 +30,14 @@ para que el módulo sirva igual en obra, eventos o servicios.
     "license": "LGPL-3",
     "depends": ["sale_management"],
     "data": [
+        "security/sale_estimation_groups.xml",
         "security/ir.model.access.csv",
+        "views/res_config_settings_views.xml",
         "views/sale_estimation_line_views.xml",
         "views/sale_order_views.xml",
         "views/sale_order_template_views.xml",
     ],
+    "post_init_hook": "post_init_hook",
     "installable": True,
     "application": False,
 }

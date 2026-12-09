@@ -24,6 +24,17 @@ class SaleOrderTemplate(models.Model):
         help="Las cotizaciones que usen esta plantilla arrancan con la "
              "propuesta activada.",
     )
+    proposal_available = fields.Boolean(
+        string="Propuesta habilitada en la compañía",
+        compute="_compute_proposal_available",
+    )
+
+    @api.depends("company_id.sale_proposal_enabled")
+    def _compute_proposal_available(self):
+        """Una plantilla sin compañía sirve a todas: se resuelve contra la activa."""
+        for plantilla in self:
+            compania = plantilla.company_id or self.env.company
+            plantilla.proposal_available = compania.sudo().sale_proposal_enabled
 
     proposal_company = fields.Html(string="Tu empresa", sanitize_attributes=False)
     proposal_situation = fields.Html(string="Situación actual", sanitize_attributes=False)

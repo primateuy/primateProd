@@ -14,6 +14,10 @@ class TestSaleProposal(TransactionCase):
     @classmethod
     def setUpClass(cls):
         super().setUpClass()
+        # La propuesta ahora depende tambien del flag de la compania: sin esto
+        # toda cotizacion se comporta como una cotizacion estandar y no hay
+        # nada que probar. Ver `test_compania_sin_propuesta_*`.
+        cls.env.company.sale_proposal_enabled = True
         cls.partner = cls.env["res.partner"].create({"name": "Cliente Propuesta"})
         Producto = cls.env["product.product"]
         cls.horas = Producto.create({
@@ -183,6 +187,51 @@ class TestSaleProposal(TransactionCase):
         )
 
         self.assertFalse(alcanzadas)
+
+    # --- Guarda por compania ------------------------------------------
+
+    def test_compania_sin_propuesta_no_toca_el_pdf(self):
+        """Con la compañía sin propuesta, el PDF sale como el estándar.
+
+        Es el caso de una cotización vieja que quedó con el interruptor
+        marcado en una compañía que nunca pidió la propuesta.
+        """
+        self._add_line(self.app_contabilidad, "apps", "<p>Contabilidad.</p>")
+        self.env.company.sale_proposal_enabled = False
+        reporte = self.env["ir.actions.report"]
+
+        alcanzadas = reporte._get_orders_needing_proposal(
+            "sale.action_report_saleorder", [self.order.id]
+        )
+
+        self.assertFalse(alcanzadas)
+        self.assertTrue(
+            self.order.proposal_enabled,
+            "El interruptor de la cotización no se toca: lo que manda es la compañía",
+        )
+
+    def test_compania_sin_propuesta_no_agrega_secciones_en_el_portal(self):
+        """Con la compañía sin propuesta, el portal queda como el estándar."""
+        self._add_line(self.app_contabilidad, "apps", "<p>Contabilidad.</p>")
+        self.env.company.sale_proposal_enabled = False
+
+        html = self._render_portal_content(self.order)
+
+        self.assertNotIn("o_pp_section", html)
+        self.assertNotIn("PROPUESTA ECONÓMICA", html)
+
+    def test_otra_compania_no_hereda_la_propuesta(self):
+        """El flag es por compañía: prenderlo en una no lo prende en la otra."""
+        otra = self.env["res.company"].create({"name": "Compañía sin propuesta"})
+        orden = self.env["sale.order"].create({
+            "partner_id": self.partner.id,
+            "company_id": otra.id,
+            "proposal_enabled": True,
+        })
+
+        self.assertFalse(orden.proposal_available)
+        self.assertFalse(orden._proposal_is_active())
+        self.assertTrue(self.order.proposal_available)
 
     def test_propuesta_sin_contenido_no_toca_el_pdf(self):
         """Activar el interruptor y no escribir nada deja el PDF estándar."""
