@@ -134,8 +134,41 @@ class TestSaleProposal(TransactionCase):
 
         html = self._render_portal_content(orden)
 
+        self.assertNotIn("o_pp_cover", html)
         self.assertNotIn("o_pp_section", html)
         self.assertNotIn("PROPUESTA ECONÓMICA", html)
+
+    def test_portada_en_el_portal(self):
+        """El que entra por el enlace ve la misma portada que trae el PDF.
+
+        El reclamo que la origina: la propuesta del portal arrancaba en la
+        página 02, sin la portada, así que el enlace y el adjunto no se
+        parecían.
+        """
+        html = self._render_portal_content(self.order)
+
+        self.assertIn("o_pp_cover", html)
+        self.assertIn("portada_fondo.png", html)
+        self.assertIn(self.partner.name, html, "Falta el cliente en la portada")
+        self.assertIn(
+            self.order._get_proposal_date_label(), html,
+            "Falta la fecha en la portada",
+        )
+
+    def test_portada_solo_si_hay_contenido(self):
+        """Interruptor activado pero nada escrito: el portal va sin portada.
+
+        Es la misma regla que el PDF, que en ese caso sale como una cotización
+        estándar. Si las dos no se condicionan igual, el enlace y el adjunto
+        vuelven a mostrar cosas distintas.
+        """
+        orden = self.env["sale.order"].create({
+            "partner_id": self.partner.id,
+            "proposal_enabled": True,
+        })
+        self.assertFalse(orden._has_proposal_content())
+
+        self.assertNotIn("o_pp_cover", self._render_portal_content(orden))
 
     def _render_portal_content(self, orden):
         """Renderiza el contenido de portal como lo hace el controlador."""
