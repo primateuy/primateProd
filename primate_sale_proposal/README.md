@@ -6,7 +6,7 @@ descargable en un PDF que reproduce la plantilla, firma incluida.
 
 | | |
 |---|---|
-| Versión | 19.0.1.0.0 |
+| Versión | 19.0.1.2.0 |
 | Depende de | `primate_sale_estimation`, `sale_management`, `portal` |
 | Licencia | LGPL-3 |
 | Enterprise | no hace falta: ni Knowledge, ni Sign, ni Documents |
@@ -43,7 +43,8 @@ de propuesta. Lo único económico que ve el cliente es la cotización estándar
 | 01 Contexto y objetivos | Tu empresa · Situación actual · Prioridades |
 | 02 Solución y alcance | Aplicaciones (de la estimación) · Procesos · Datos e integraciones |
 | 03 Implementación | Las tres fases + el bloque de cierre "¿Qué necesitamos para avanzar?" |
-| Contraportada | Patrón de la agencia + el sitio de la compañía |
+
+**Todas las hojas llevan al pie el sitio de la compañía**, la portada incluida.
 
 Las secciones sin nada escrito **no se imprimen**. Si la propuesta está
 activada pero no hay contenido, el PDF sale como el estándar.
@@ -53,6 +54,11 @@ activada pero no hay contenido, el PDF sale como el estándar.
 Se hereda `sale.sale_order_portal_content`, no se reescribe: la **propuesta
 económica y la firma siguen siendo las nativas de Odoo**, solo con tipografía
 y colores de marca.
+
+El portal **abre con la portada**: la misma arte que la hoja 1 del PDF, con
+el nombre del cliente y la fecha a la misma altura. Aparece cuando la trae el
+PDF, no cuando está el interruptor prendido, para que el enlace y el adjunto
+muestren lo mismo. No es un `h2`, así que no entra en la navegación.
 
 La navegación lateral no se arma a mano. Odoo la genera a partir de los `h2`
 que encuentra dentro de `#quote_content`
@@ -80,8 +86,13 @@ genera `sale.action_report_saleorder`. Eso importa porque ese es el mismo PDF
 que se descarga del portal y el que Odoo adjunta al chatter cuando el cliente
 firma, así que la propuesta viaja con la firma sin hacer nada extra.
 
-Orden: **portada → 01, 02, 03 → cotización estándar (con firma) →
-contraportada**.
+Orden: **portada → 01, 02, 03 → cotización estándar (con firma)**.
+
+Sobre el PDF ya armado se estampa el sitio de la compañía al pie de todas las
+hojas. Va ahí y no en las plantillas porque las hojas salen de dos reportes
+distintos: la propuesta, que es a sangre y no deja margen para un pie de
+wkhtmltopdf, y la cotización estándar, cuyo `web.external_layout` está en
+`base` y **lo comparten todas las compañías de la base**.
 
 El enganche es `_render_qweb_pdf_prepare_streams`, el mismo que usa
 `sale_pdf_quote_builder` del core. **No dependemos de ese módulo**: solo del
@@ -159,7 +170,7 @@ VALUES ('report.url', 'http://localhost:19094', 1, 1, now(), now())
 ON CONFLICT (key) DO UPDATE SET value = excluded.value;
 ```
 
-Sin eso el PDF sale sin portada, sin contraportada y con los acentos rotos.
+Sin eso el PDF sale sin portada y con los acentos rotos.
 **No tocar `web.base.url`**, que es lo que usan los enlaces que se mandan al
 cliente.
 
