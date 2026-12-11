@@ -99,6 +99,20 @@ $pp-font: MontserratPP, Montserrat, sans-serif;
         scroll-margin-top: 1rem;
     }
 
+    // El tema del sitio es la variante oscura (fondo de pagina #150C24) y toda
+    // la tipografia de la propuesta es $pp-violet, muestreado del PDF para hoja
+    // clara: sobre ese fondo da 1,35:1 y no se lee. En vez de repintar cada
+    // color, la propuesta se dibuja sobre su propia hoja clara, que es ademas
+    // lo que hace el PDF. Asi los violetas siguen valiendo y el portal y el PDF
+    // se ven igual.
+    .o_pp_section {
+        background-color: #fff;
+        color: $pp-violet;
+        border-radius: 1rem;
+        padding: .25rem 1.75rem 2rem;
+        margin-top: 1.5rem;
+    }
+
     // El badge flota a la derecha del volanta, como en la plantilla. Va como
     // hermano del h2 y no adentro para no meterle texto al menu lateral, que
     // Odoo arma leyendo los h2 de #quote_content.
