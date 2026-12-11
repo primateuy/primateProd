@@ -15,27 +15,55 @@ import io
 import logging
 
 from PIL import Image
+from reportlab.lib.colors import HexColor
+from reportlab.pdfbase import pdfmetrics
+from reportlab.pdfbase.ttfonts import TTFont
+from reportlab.pdfgen import canvas
 
 from odoo import models
-from odoo.tools import file_open
+from odoo.tools import file_open, file_path
 from odoo.tools.pdf import NameObject, PdfReader, PdfWriter, merge_pdf
 
 _logger = logging.getLogger(__name__)
 
 REPORTE_COTIZACION = "sale.report_saleorder"
 REPORTE_FRENTE = "primate_sale_proposal.action_report_proposal_front"
-REPORTE_DORSO = "primate_sale_proposal.action_report_proposal_back"
 
 # Patron de la agencia atenuado, para usar de fondo de la cotizacion estandar.
 # Lo genera docs/agencia/extraer_assets.py desde el PDF de la agencia.
 FONDO_HOJA = "primate_sale_proposal/static/src/img/fondo_hoja.png"
+
+# --- Pie de pagina con el sitio -------------------------------------------
+SITIO_POR_DEFECTO = "www.primate.uy"
+FUENTE_PIE = "PrimatePieMontserrat"
+# Montserrat viene en el core de Odoo (addons/web), igual que en el CSS de las
+# plantillas: no hace falta duplicar la fuente en este modulo.
+RUTA_FUENTE_PIE = "web/static/fonts/google/Montserrat/Montserrat-SemiBold.ttf"
+FUENTE_PIE_ALTERNATIVA = "Helvetica-Bold"
+TAMANO_PIE = 8  # pt
+# 8 mm desde el borde inferior. La hoja mas apretada de la propuesta es la
+# seccion 01, que termina en un pie de nota y deja 17 mm libres; la cotizacion
+# estandar deja 46 mm. A 8 mm el pie no toca ninguna de las dos.
+BASE_PIE = 8 * 72 / 25.4
+VIOLETA_PIE = "#332158"
+# La portada es la unica hoja a sangre sobre violeta oscuro: ahi el violeta no
+# se leeria, asi que el pie va en el crema de la marca.
+CREMA_PIE = "#F2EBE2"
+
+
+def _sitio_de(compania):
+    """Dominio del sitio de la compañía, sin esquema ni barra final."""
+    sitio = (compania.website or "").strip()
+    if not sitio:
+        return SITIO_POR_DEFECTO
+    return sitio.split("//")[-1].rstrip("/") or SITIO_POR_DEFECTO
 
 
 class IrActionsReport(models.Model):
     _inherit = "ir.actions.report"
 
     def _render_qweb_pdf_prepare_streams(self, report_ref, data, res_ids=None):
-        """Agrega portada, contenido y contraportada al PDF de la cotización."""
+        """Agrega portada y contenido al PDF de la cotización."""
         resultado = super()._render_qweb_pdf_prepare_streams(
             report_ref, data, res_ids=res_ids
         )
@@ -78,7 +106,10 @@ class IrActionsReport(models.Model):
     def _build_proposal_pdf(self, orden, pdf_cotizacion):
         """Arma el PDF completo en el orden acordado.
 
-        portada -> páginas 01, 02 y 03 -> cotización estándar -> contraportada
+        portada -> páginas 01, 02 y 03 -> cotización estándar
+
+        No hay contraportada: era una hoja con el patrón de la agencia y el
+        sitio, sin nada más, y el sitio ahora va al pie de todas las hojas.
         """
         reporte = self.with_context(
             lang=orden._get_lang() or self.env.user.lang,
@@ -87,8 +118,8 @@ class IrActionsReport(models.Model):
             sale_include_signature=False,
         )
         frente = reporte._render_qweb_pdf(REPORTE_FRENTE, [orden.id])[0]
-        dorso = reporte._render_qweb_pdf(REPORTE_DORSO, [orden.id])[0]
-        return merge_pdf([frente, self._apply_sheet_background(pdf_cotizacion), dorso])
+        completo = merge_pdf([frente, self._apply_sheet_background(pdf_cotizacion)])
+        return self._stamp_site_footer(completo, _sitio_de(orden.company_id))
 
     # ------------------------------------------------------------------
     # Fondo de marca en las hojas de la cotizacion
@@ -149,6 +180,68 @@ class IrActionsReport(models.Model):
             anotaciones = pagina.get("/Annots")
             if anotaciones:
                 hoja[NameObject("/Annots")] = anotaciones
+
+        salida = io.BytesIO()
+        escritor.write(salida)
+        return salida.getvalue()
+
+    # ------------------------------------------------------------------
+    # Pie de pagina con el sitio
+    # ------------------------------------------------------------------
+
+    def _get_footer_font(self):
+        """Montserrat para el pie, con Helvetica de respaldo.
+
+        Se registra una sola vez por proceso: ``registerFont`` es global de
+        reportlab, no del documento.
+        """
+        if FUENTE_PIE in pdfmetrics.getRegisteredFontNames():
+            return FUENTE_PIE
+        try:
+            pdfmetrics.registerFont(TTFont(FUENTE_PIE, file_path(RUTA_FUENTE_PIE)))
+        except Exception:  # noqa: BLE001 - el pie sale igual con la de respaldo
+            _logger.warning(
+                "No se pudo cargar %s para el pie de la propuesta; se usa %s.",
+                RUTA_FUENTE_PIE, FUENTE_PIE_ALTERNATIVA,
+            )
+            return FUENTE_PIE_ALTERNATIVA
+        return FUENTE_PIE
+
+    def _stamp_site_footer(self, pdf_completo, sitio):
+        """Escribe el sitio al pie de todas las hojas del PDF ya armado.
+
+        Va sobre el PDF final y no en cada plantilla porque las hojas vienen de
+        dos reportes distintos: la propuesta, que es a sangre y no tiene margen
+        donde wkhtmltopdf pueda poner un pie, y la cotizacion estandar, cuyo
+        ``web.external_layout`` es de ``base`` y lo comparten **todas** las
+        companias de la base. Estampar aca deja el pie parejo en las dos sin
+        tocar ningun layout compartido.
+        """
+        if not sitio:
+            return pdf_completo
+        paginas = PdfReader(io.BytesIO(pdf_completo)).pages
+        if not paginas:
+            return pdf_completo
+
+        fuente = self._get_footer_font()
+        buffer_pie = io.BytesIO()
+        lienzo = canvas.Canvas(buffer_pie)
+        for indice, pagina in enumerate(paginas):
+            ancho = float(pagina.mediabox.width)
+            lienzo.setPageSize((ancho, float(pagina.mediabox.height)))
+            lienzo.setFont(fuente, TAMANO_PIE)
+            lienzo.setFillColor(HexColor(CREMA_PIE if indice == 0 else VIOLETA_PIE))
+            lienzo.drawCentredString(ancho / 2.0, BASE_PIE, sitio)
+            lienzo.showPage()
+        lienzo.save()
+
+        pies = PdfReader(io.BytesIO(buffer_pie.getvalue())).pages
+        escritor = PdfWriter()
+        for pagina, pie in zip(paginas, pies):
+            # Se mezcla el pie sobre la hoja y no al reves: asi la hoja
+            # conserva sus anotaciones, que es donde viven los enlaces.
+            pagina.merge_page(pie)
+            escritor.add_page(pagina)
 
         salida = io.BytesIO()
         escritor.write(salida)

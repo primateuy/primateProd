@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 {
     "name": "Propuesta comercial Primate",
-    "version": "19.0.1.1.0",
+    "version": "19.0.1.2.0",
     "summary": "Convierte la cotización en la propuesta comercial de Primate, "
                "navegable en el portal y descargable en PDF",
     "description": """
@@ -14,8 +14,9 @@ Cuando una cotización tiene la propuesta activada:
   secciones de contexto, solución e implementación, con la navegación lateral
   de Odoo. La firma y el pago siguen siendo los nativos.
 * El **PDF** de la cotización incorpora la propuesta con el diseño de la
-  agencia: portada, las tres páginas de contenido, la cotización estándar de
-  Odoo (con la firma, si ya está firmada) y la contraportada.
+  agencia: portada, las tres páginas de contenido y la cotización estándar de
+  Odoo (con la firma, si ya está firmada). Todas las hojas llevan al pie el
+  sitio de la compañía.
 
 El contenido de las secciones sale de los recuadros de texto de la pestaña
 **Propuesta** y de las líneas de estimación marcadas para mostrar al cliente.

@@ -7,6 +7,11 @@ from odoo.tests import tagged
 from odoo.tests.common import TransactionCase
 from odoo.tools.pdf import PdfReader, PdfWriter
 
+from odoo.addons.primate_sale_proposal.models.ir_actions_report import (
+    SITIO_POR_DEFECTO,
+    _sitio_de,
+)
+
 
 @tagged("post_install", "-at_install")
 class TestSaleProposal(TransactionCase):
@@ -368,3 +373,64 @@ class TestSaleProposal(TransactionCase):
         self.assertEqual(
             self.env["ir.actions.report"]._apply_sheet_background(vacio), vacio
         )
+
+    # ------------------------------------------------------------------
+    # Pie de pagina con el sitio
+    # ------------------------------------------------------------------
+
+    def test_pie_en_todas_las_hojas(self):
+        """El sitio se estampa en cada hoja, sin agregar ni quitar ninguna.
+
+        El pie va sobre el PDF ya armado justamente para que quede parejo en
+        las hojas de la propuesta y en las de la cotización estándar, que
+        salen de dos reportes distintos.
+        """
+        original = self._pdf_de_prueba(paginas=3)
+        con_pie = self.env["ir.actions.report"]._stamp_site_footer(
+            original, "www.primate.uy"
+        )
+
+        lector = PdfReader(io.BytesIO(con_pie))
+        self.assertEqual(len(lector.pages), 3, "No tiene que cambiar el paginado.")
+        for numero, pagina in enumerate(lector.pages, 1):
+            self.assertIn(
+                "primate.uy", (pagina.extract_text() or ""),
+                "A la hoja %d le falta el pie." % numero,
+            )
+
+    def test_pie_sin_sitio_no_toca_el_pdf(self):
+        """Sin sitio no hay nada que escribir: el PDF vuelve tal cual."""
+        original = self._pdf_de_prueba(paginas=1)
+        self.assertEqual(
+            self.env["ir.actions.report"]._stamp_site_footer(original, ""), original
+        )
+
+    def test_pie_en_pdf_vacio_no_rompe(self):
+        """Un PDF sin páginas se devuelve tal cual, sin reventar."""
+        escritor = PdfWriter()
+        flujo = io.BytesIO()
+        escritor.write(flujo)
+        vacio = flujo.getvalue()
+        self.assertEqual(
+            self.env["ir.actions.report"]._stamp_site_footer(vacio, "www.primate.uy"),
+            vacio,
+        )
+
+    def test_sitio_de_la_compania_sin_esquema(self):
+        """Del sitio de la compañía sale el dominio pelado, con respaldo."""
+        self.assertEqual(_sitio_de_compania_falsa("https://www.primate.uy/"),
+                         "www.primate.uy")
+        self.assertEqual(_sitio_de_compania_falsa("http://primate.uy"), "primate.uy")
+        self.assertEqual(_sitio_de_compania_falsa("  "), SITIO_POR_DEFECTO)
+        self.assertEqual(_sitio_de_compania_falsa(False), SITIO_POR_DEFECTO)
+
+
+class _CompaniaFalsa:
+    """Lo mínimo que ``_sitio_de`` le pide a una compañía: el campo website."""
+
+    def __init__(self, website):
+        self.website = website
+
+
+def _sitio_de_compania_falsa(website):
+    return _sitio_de(_CompaniaFalsa(website))
