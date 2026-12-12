@@ -43,17 +43,13 @@
             color: #332158;
             -webkit-print-color-adjust: exact;
         }
-        .pp-cover, .pp-back { position: relative; width: 210mm; height: 297mm;
+        .pp-cover { position: relative; width: 210mm; height: 297mm;
             overflow: hidden; page-break-after: always; }
-        .pp-back { page-break-after: auto; }
-        .pp-cover img, .pp-back img { position: absolute; top: 0; left: 0;
+        .pp-cover img { position: absolute; top: 0; left: 0;
             width: 210mm; height: 297mm; }
         .pp-cover-data { position: absolute; top: 253mm; left: 0; width: 210mm;
             text-align: center; font-weight: 700; font-style: italic;
             font-size: 17.3pt; line-height: 22pt; color: #50B1A1; }
-        .pp-back-site { position: absolute; top: 263mm; left: 0; width: 210mm;
-            text-align: center; font-weight: 700; font-style: italic;
-            font-size: 21.6pt; color: #332158; }
 
         /* --- Paginas de contenido ------------------------------------- */
         /* Los assets de reporte de Odoo traen Bootstrap, que le pone bordes y
@@ -286,28 +282,6 @@
                     <t t-call="primate_sale_proposal.proposal_pdf_section"/>
                 </t>
             </t>
-            </div>
-        </t>
-    </t>
-</template>
-
-<!-- ===================================================================
-     Dorso: contraportada
-     =================================================================== -->
-<template id="report_proposal_back">
-    <t t-call="web.html_container">
-        <t t-foreach="docs" t-as="doc">
-            <div class="article"
-                 t-att-data-oe-model="doc._name"
-                 t-att-data-oe-id="doc.id"
-                 t-att-data-oe-lang="doc.env.context.get('lang')">
-                <t t-call="primate_sale_proposal.proposal_pdf_style"/>
-                <div class="pp-back">
-                    <img t-att-src="'/primate_sale_proposal/static/src/img/contraportada_fondo.png'"/>
-                    <div class="pp-back-site" t-out="doc.company_id.website
-                        and doc.company_id.website.split('//')[-1].rstrip('/')
-                        or 'www.primate.uy'"/>
-                </div>
             </div>
         </t>
     </t>

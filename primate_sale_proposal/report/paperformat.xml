@@ -2,9 +2,9 @@
 <odoo>
 
     <!--
-        A4 sin margenes: la portada y la contraportada son a sangre y las
-        paginas de contenido manejan sus propios margenes desde el CSS, para
-        poder repetir el encabezado cuando un recuadro largo parte de pagina.
+        A4 sin margenes: la portada es a sangre y las paginas de contenido
+        manejan sus propios margenes desde el CSS, para poder repetir el
+        encabezado cuando un recuadro largo parte de pagina.
     -->
     <record id="paperformat_proposal" model="report.paperformat">
         <field name="name">Propuesta Primate A4 sin márgenes</field>

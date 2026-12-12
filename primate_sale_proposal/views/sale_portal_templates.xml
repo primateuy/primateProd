@@ -17,6 +17,32 @@
           inherit_id="sale.sale_order_portal_content"
           name="Propuesta Primate en el portal">
 
+    <!--
+        Portada, arriba de todo: es la hoja 1 del PDF y el cliente que entra
+        por el enlace tiene que ver lo mismo que quien abre el adjunto.
+
+        Se condiciona con `_has_proposal_content` y no con `_proposal_is_active`
+        para que aparezca exactamente cuando el PDF la trae: una cotizacion con
+        la propuesta activada pero sin nada escrito sale como una cotizacion
+        estandar, y entonces el portal tampoco lleva portada.
+
+        No se usa un `h2`: el menu lateral de Odoo se arma leyendo los h2 de
+        `#quote_content` y la portada no es una seccion navegable.
+    -->
+    <xpath expr="//div[@id='introduction']" position="before">
+        <div class="o_pp_cover"
+             t-if="report_type == 'html' and sale_order._has_proposal_content()">
+            <img class="o_pp_cover_bg"
+                 src="/primate_sale_proposal/static/src/img/portada_fondo.png"
+                 alt="Propuesta comercial Primate"/>
+            <div class="o_pp_cover_data">
+                <div t-out="sale_order.partner_id.commercial_company_name
+                            or sale_order.partner_id.name"/>
+                <div t-out="sale_order._get_proposal_date_label()"/>
+            </div>
+        </div>
+    </xpath>
+
     <!-- Secciones 01, 02 y 03, antes del contenido economico -->
     <xpath expr="//section[@id='details']" position="before">
         <t t-if="report_type == 'html' and sale_order._proposal_is_active()">

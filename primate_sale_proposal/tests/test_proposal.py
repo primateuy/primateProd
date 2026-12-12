@@ -7,6 +7,11 @@ from odoo.tests import tagged
 from odoo.tests.common import TransactionCase
 from odoo.tools.pdf import PdfReader, PdfWriter
 
+from odoo.addons.primate_sale_proposal.models.ir_actions_report import (
+    SITIO_POR_DEFECTO,
+    _sitio_de,
+)
+
 
 @tagged("post_install", "-at_install")
 class TestSaleProposal(TransactionCase):
@@ -129,8 +134,41 @@ class TestSaleProposal(TransactionCase):
 
         html = self._render_portal_content(orden)
 
+        self.assertNotIn("o_pp_cover", html)
         self.assertNotIn("o_pp_section", html)
         self.assertNotIn("PROPUESTA ECONÓMICA", html)
+
+    def test_portada_en_el_portal(self):
+        """El que entra por el enlace ve la misma portada que trae el PDF.
+
+        El reclamo que la origina: la propuesta del portal arrancaba en la
+        página 02, sin la portada, así que el enlace y el adjunto no se
+        parecían.
+        """
+        html = self._render_portal_content(self.order)
+
+        self.assertIn("o_pp_cover", html)
+        self.assertIn("portada_fondo.png", html)
+        self.assertIn(self.partner.name, html, "Falta el cliente en la portada")
+        self.assertIn(
+            self.order._get_proposal_date_label(), html,
+            "Falta la fecha en la portada",
+        )
+
+    def test_portada_solo_si_hay_contenido(self):
+        """Interruptor activado pero nada escrito: el portal va sin portada.
+
+        Es la misma regla que el PDF, que en ese caso sale como una cotización
+        estándar. Si las dos no se condicionan igual, el enlace y el adjunto
+        vuelven a mostrar cosas distintas.
+        """
+        orden = self.env["sale.order"].create({
+            "partner_id": self.partner.id,
+            "proposal_enabled": True,
+        })
+        self.assertFalse(orden._has_proposal_content())
+
+        self.assertNotIn("o_pp_cover", self._render_portal_content(orden))
 
     def _render_portal_content(self, orden):
         """Renderiza el contenido de portal como lo hace el controlador."""
@@ -368,3 +406,64 @@ class TestSaleProposal(TransactionCase):
         self.assertEqual(
             self.env["ir.actions.report"]._apply_sheet_background(vacio), vacio
         )
+
+    # ------------------------------------------------------------------
+    # Pie de pagina con el sitio
+    # ------------------------------------------------------------------
+
+    def test_pie_en_todas_las_hojas(self):
+        """El sitio se estampa en cada hoja, sin agregar ni quitar ninguna.
+
+        El pie va sobre el PDF ya armado justamente para que quede parejo en
+        las hojas de la propuesta y en las de la cotización estándar, que
+        salen de dos reportes distintos.
+        """
+        original = self._pdf_de_prueba(paginas=3)
+        con_pie = self.env["ir.actions.report"]._stamp_site_footer(
+            original, "www.primate.uy"
+        )
+
+        lector = PdfReader(io.BytesIO(con_pie))
+        self.assertEqual(len(lector.pages), 3, "No tiene que cambiar el paginado.")
+        for numero, pagina in enumerate(lector.pages, 1):
+            self.assertIn(
+                "primate.uy", (pagina.extract_text() or ""),
+                "A la hoja %d le falta el pie." % numero,
+            )
+
+    def test_pie_sin_sitio_no_toca_el_pdf(self):
+        """Sin sitio no hay nada que escribir: el PDF vuelve tal cual."""
+        original = self._pdf_de_prueba(paginas=1)
+        self.assertEqual(
+            self.env["ir.actions.report"]._stamp_site_footer(original, ""), original
+        )
+
+    def test_pie_en_pdf_vacio_no_rompe(self):
+        """Un PDF sin páginas se devuelve tal cual, sin reventar."""
+        escritor = PdfWriter()
+        flujo = io.BytesIO()
+        escritor.write(flujo)
+        vacio = flujo.getvalue()
+        self.assertEqual(
+            self.env["ir.actions.report"]._stamp_site_footer(vacio, "www.primate.uy"),
+            vacio,
+        )
+
+    def test_sitio_de_la_compania_sin_esquema(self):
+        """Del sitio de la compañía sale el dominio pelado, con respaldo."""
+        self.assertEqual(_sitio_de_compania_falsa("https://www.primate.uy/"),
+                         "www.primate.uy")
+        self.assertEqual(_sitio_de_compania_falsa("http://primate.uy"), "primate.uy")
+        self.assertEqual(_sitio_de_compania_falsa("  "), SITIO_POR_DEFECTO)
+        self.assertEqual(_sitio_de_compania_falsa(False), SITIO_POR_DEFECTO)
+
+
+class _CompaniaFalsa:
+    """Lo mínimo que ``_sitio_de`` le pide a una compañía: el campo website."""
+
+    def __init__(self, website):
+        self.website = website
+
+
+def _sitio_de_compania_falsa(website):
+    return _sitio_de(_CompaniaFalsa(website))
