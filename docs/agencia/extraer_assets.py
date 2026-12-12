@@ -6,10 +6,14 @@ La plantilla ``Primate_-_PROPUESTA_COMERCIAL_2.pdf`` viene en A3 vertical
 rasterizadas que se puedan extraer con ``pdfimages``. Por eso los fondos se
 generan rasterizando la pagina a la resolucion que necesita el PDF final.
 
-De la portada y la contraportada se quitan los textos placeholder a nivel de
-contenido del PDF (sin pintar un rectangulo encima), de modo que el patron de
-bananas que esta debajo queda intacto. El nombre del cliente y la fecha se
-escriben despues como texto vivo desde QWeb.
+De la portada se quitan los textos placeholder a nivel de contenido del PDF
+(sin pintar un rectangulo encima), de modo que el patron de bananas que esta
+debajo queda intacto. El nombre del cliente y la fecha se escriben despues
+como texto vivo desde QWeb.
+
+La pagina 5 del original es la contraportada. La propuesta ya no la imprime,
+pero esa hoja sigue siendo la unica con el patron de bananas limpio, asi que
+se usa solo como fuente del fondo de la cotizacion.
 
 Uso:
     .venv/bin/python docs/agencia/extraer_assets.py
@@ -39,10 +43,10 @@ BADGE = pymupdf.Rect(705, 48, 784, 136)
 # Textos placeholder que se eliminan de la portada.
 PLACEHOLDERS_PORTADA = ("[NOMBRE DEL CLIENTE].", "[FECHA].")
 
-# En la contraportada tambien se quita el texto: cuantizar la imagen a pocos
-# colores se come el violeta del sitio web, que son cuatro pixeles contra un
-# fondo beige. Se vuelve a escribir desde QWeb, nitido y traducible.
-TEXTOS_CONTRAPORTADA = ("www.primate.uy",)
+# Textos que se quitan de la pagina del patron antes de rasterizarla:
+# cuantizar la imagen a pocos colores se come el violeta del sitio, que son
+# cuatro pixeles contra un fondo beige, y deja un borron.
+TEXTOS_PATRON = ("www.primate.uy",)
 
 # Cuanto del patron de bananas sobrevive en el fondo de la cotizacion. A 1.0
 # es el patron de la contraportada y compite con la tabla de precios; a 0.45
@@ -114,24 +118,17 @@ def main():
     )
     print(f"portada_fondo.png        {peso // 1024} KB ({quitados} placeholders quitados)")
 
-    # --- Contraportada: solo el patron, sin el texto -----------------------
-    # Es un patron de linea sobre fondo plano: con 16 colores no se nota la
-    # diferencia y pesa la mitad.
-    contraportada = doc[4]
-    quitados = _quitar_textos(contraportada, TEXTOS_CONTRAPORTADA)
-    peso = _guardar_optimizado(
-        contraportada.get_pixmap(matrix=matriz),
-        DESTINO / "contraportada_fondo.png",
-        colores=16,
-    )
-    print(f"contraportada_fondo.png  {peso // 1024} KB "
-          f"({quitados} textos quitados)")
-
     # --- Fondo de las hojas de la cotizacion estandar ----------------------
-    # La cotizacion de Odoo no pinta fondo, asi que este patron se puede
-    # colocar por debajo de cada una de sus paginas sin tocar su plantilla.
+    # El patron sale de la pagina 5, que en la plantilla original es la
+    # contraportada. Esa hoja ya no se imprime, pero es la unica del PDF que
+    # trae el patron limpio, asi que se usa de fuente y nada mas.
+    #
+    # La cotizacion de Odoo no pinta fondo, asi que el patron se puede colocar
+    # por debajo de cada una de sus paginas sin tocar su plantilla.
+    pagina_patron = doc[4]
+    quitados = _quitar_textos(pagina_patron, TEXTOS_PATRON)
     patron = Image.open(
-        io.BytesIO(contraportada.get_pixmap(matrix=matriz).tobytes("png"))
+        io.BytesIO(pagina_patron.get_pixmap(matrix=matriz).tobytes("png"))
     ).convert("RGB")
     ruta_hoja = DESTINO / "fondo_hoja.png"
     alto_hoja = round(ANCHO_FONDO_HOJA * 841.89 / 595.28)
@@ -140,7 +137,7 @@ def main():
     ).quantize(colors=32, method=Image.MEDIANCUT).save(ruta_hoja, optimize=True)
     print(f"fondo_hoja.png           {ruta_hoja.stat().st_size // 1024} KB "
           f"({ANCHO_FONDO_HOJA}x{alto_hoja}, patron al "
-          f"{int(ATENUACION_FONDO_HOJA * 100)}%)")
+          f"{int(ATENUACION_FONDO_HOJA * 100)}%, {quitados} textos quitados)")
 
     # --- Badge de banana del encabezado, con fondo transparente ------------
     # La pagina 2 tiene fondo blanco sin pintar, asi que alpha=True deja
