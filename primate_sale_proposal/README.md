@@ -214,7 +214,6 @@ rectángulo encima, de modo que el patrón de bananas queda intacto) y deja en
 | Archivo | Qué es |
 |---|---|
 | `portada_fondo.png` | Portada sin el nombre del cliente ni la fecha |
-| `contraportada_fondo.png` | Patrón, sin el texto del sitio |
 | `banana_badge.png` | El badge del encabezado, con transparencia |
 | `componente_placeholder.png` | Ícono por defecto de un componente sin imagen |
 | `fondo_hoja.png` | El patrón al 45 %, de fondo de la cotización |
