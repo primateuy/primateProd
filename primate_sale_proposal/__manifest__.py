@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 {
     "name": "Propuesta comercial Primate",
-    "version": "19.0.1.2.0",
+    "version": "19.0.1.3.0",
     "summary": "Convierte la cotización en la propuesta comercial de Primate, "
                "navegable en el portal y descargable en PDF",
     "description": """
@@ -24,6 +24,11 @@ Nunca se muestran horas ni precios en las secciones de propuesta.
 
 Los recuadros pueden enlazar **artículos**, que son páginas publicadas en el
 portal con el mismo estilo: reemplazan a Knowledge, que es de Enterprise.
+
+Trae además el **catálogo de componentes**: los productos que las líneas de
+estimación usan para decirle al cliente qué aplicación de Odoo o qué servicio
+de implementación hay detrás de cada parte del trabajo, con el ícono de la app
+correspondiente. Es genérico y se reutiliza entre clientes.
 """,
     "author": "Primate",
     "website": "https://www.primate.uy",
@@ -36,6 +41,7 @@ portal con el mismo estilo: reemplazan a Knowledge, que es de Enterprise.
     ],
     "data": [
         "security/sale_proposal_groups.xml",
+        "data/proposal_components.xml",
         "security/ir.model.access.csv",
         "views/res_config_settings_views.xml",
         "report/paperformat.xml",

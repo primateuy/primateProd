@@ -6,7 +6,7 @@ descargable en un PDF que reproduce la plantilla, firma incluida.
 
 | | |
 |---|---|
-| Versión | 19.0.1.2.0 |
+| Versión | 19.0.1.3.0 |
 | Depende de | `primate_sale_estimation`, `sale_management`, `portal` |
 | Licencia | LGPL-3 |
 | Enterprise | no hace falta: ni Knowledge, ni Sign, ni Documents |
@@ -32,8 +32,52 @@ descargable en un PDF que reproduce la plantilla, firma incluida.
    cliente, **deduplicadas por componente**: si Contabilidad tiene horas de
    senior y de junior, el cliente ve Contabilidad una sola vez.
 
+   En "Procesos y funcionalidades" y "Datos, integraciones y límites" no hay
+   ícono: ahí el componente es lo único que se imprime como **título** de cada
+   entrada. Una línea sin componente sale como un párrafo suelto, sin
+   encabezado.
+
 **Las horas y los precios de la estimación nunca se muestran** en las secciones
 de propuesta. Lo único económico que ve el cliente es la cotización estándar.
+
+## El catálogo de componentes
+
+Un **componente** es la parte del trabajo que representa una línea de
+estimación, y es lo que el cliente ve en la propuesta: el nombre y el ícono de
+cada aplicación, o el título de cada proceso.
+
+La regla del catálogo es que un componente sea **una aplicación de Odoo o un
+servicio de implementación**, nunca algo propio de un cliente. «Maestros de
+ascensores y edificios» no es un componente: es **Contactos**, y lo que ese
+cliente hace ahí se cuenta en el texto de la propuesta. Si no, cada cliente
+deja atrás un puñado de productos que no se reutilizan, y con el ícono de
+Contactos igual.
+
+El catálogo vive en `models/product_template.py`, en la constante
+`COMPONENTES_PROPUESTA`: una lista de `(nombre, módulo de Odoo del ícono)`.
+Se agregan componentes nuevos ahí.
+
+Lo carga el `<function>` de `data/proposal_components.xml`, que corre en cada
+instalación **y en cada actualización** del módulo. Es idempotente:
+
+* si el componente no existe, lo crea en la compañía activa, con el ícono
+  sacado del `static/description/icon.png` de la app;
+* si ya existe **por nombre**, lo adopta en vez de duplicarlo: no le toca ni
+  el nombre ni la compañía, solo le completa el ícono si le falta. Eso respeta
+  lo que se hubiera cargado a mano antes;
+* le deja un ID externo `primate_sale_proposal.component_<slug>`.
+
+El ícono se busca por `get_module_path`, en el `addons_path` de la instalación
+y no en una ruta fija, así funciona igual en local y en producción. **Si la app
+no está, el componente queda sin ícono y la propuesta usa el placeholder**: no
+es motivo para que falle la instalación. Es lo que pasa con las apps de
+Enterprise (Planificación, Documentos, Calidad, Nómina…) sobre una base
+Community.
+
+Por qué vive acá y no en `primate_sale_estimation`: ese módulo es neutro de
+rubro a propósito —sirve igual en obra, eventos o servicios—, y ahí «las apps
+de Odoo» no significan nada. La propuesta, en cambio, ya es de Primate
+implementando Odoo.
 
 ## Qué se arma solo
 
