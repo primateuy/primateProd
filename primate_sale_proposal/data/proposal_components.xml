@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <!--
+        El catálogo de componentes se carga desde Python y no como <record>,
+        por dos razones:
+
+        * los íconos salen del `static/description/icon.png` de cada app de
+          Odoo, y con `file=""` en el XML la instalación falla entera cuando
+          una app no está (típico con enterprise sobre una base community);
+        * en una base que ya tenía componentes cargados a mano, los <record>
+          los duplicarían. El método los adopta por nombre.
+
+        Al no llevar `noupdate`, esto corre también en cada actualización del
+        módulo, que es lo que permite ir sumando componentes al catálogo.
+    -->
+    <function model="product.template" name="_sync_proposal_components"/>
+
+</odoo>
