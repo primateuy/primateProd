@@ -375,14 +375,44 @@ class TestSaleProposal(TransactionCase):
         banda = arbol.xpath(self.CLASE % "header")[0]
         self.assertNotIn("@font-face", html.tostring(banda, encoding="unicode"))
 
-    def test_la_banda_se_pinta_del_color_de_la_seccion(self):
-        """El fondo va en `body`: el del cuerpo no pinta los márgenes."""
+    def test_el_color_de_la_hoja_es_dato_de_la_seccion(self):
+        """La 02 va sobre crema y las otras dos en blanco."""
         self._add_line(self.app_contabilidad, "apps", "<p>Contabilidad.</p>")
 
+        colores = {
+            s["key"]: s["sheet_bg"]
+            for s in self.order._get_proposal_sections()
+        }
+        self.assertEqual(colores["scope"], "#F2EBE2")
+        self.assertIsNone(colores["context"])
+        self.assertIsNone(colores["implementation"])
+
+    def test_el_fondo_se_estampa_y_cubre_la_hoja_entera(self):
+        """wkhtmltopdf pinta solo hasta donde llega el texto.
+
+        Por eso el color no va en el HTML sino estampado por detrás: si no,
+        la última hoja de la sección queda blanca bajo el último recuadro.
+        """
+        reporte = self.env["ir.actions.report"]
+        pdf = self._pdf_de_prueba(paginas=1)
+
+        self.assertEqual(reporte._apply_section_background(pdf, None), pdf)
+
+        pintado = reporte._apply_section_background(pdf, "#F2EBE2")
+        pagina = PdfReader(io.BytesIO(pintado)).pages[0]
+        self.assertEqual(len(PdfReader(io.BytesIO(pintado)).pages), 1)
+        # El color sale del contenido de la hoja, no de un recorte.
         self.assertIn(
-            "body { background-color: #F2EBE2; }",
-            self._render_seccion("scope", self.order),
+            b"0.949", pagina.get_contents().get_data()  # 242/255 del crema
         )
+
+    def test_la_banda_no_pinta_el_fondo(self):
+        """El color lo estampa el reporte: la banda solo lleva el badge."""
+        self._add_line(self.app_contabilidad, "apps", "<p>Contabilidad.</p>")
+        crudo = self._render_seccion("scope", self.order)
+
+        self.assertNotIn("background-color: #F2EBE2", crudo.split("<div")[0])
+        self.assertIn("pp-badge", crudo)
 
     def test_la_portada_va_sin_bandas(self):
         """La portada es a sangre: sin bandas, y con su propio formato."""
