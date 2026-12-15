@@ -27,7 +27,8 @@ from odoo.tools.pdf import NameObject, PdfReader, PdfWriter, merge_pdf
 _logger = logging.getLogger(__name__)
 
 REPORTE_COTIZACION = "sale.report_saleorder"
-REPORTE_FRENTE = "primate_sale_proposal.action_report_proposal_front"
+REPORTE_PORTADA = "primate_sale_proposal.action_report_proposal_cover"
+REPORTE_SECCION = "primate_sale_proposal.action_report_proposal_section_page"
 
 # Patron de la agencia atenuado, para usar de fondo de la cotizacion estandar.
 # Lo genera docs/agencia/extraer_assets.py desde el PDF de la agencia.
@@ -41,14 +42,28 @@ FUENTE_PIE = "PrimatePieMontserrat"
 RUTA_FUENTE_PIE = "web/static/fonts/google/Montserrat/Montserrat-SemiBold.ttf"
 FUENTE_PIE_ALTERNATIVA = "Helvetica-Bold"
 TAMANO_PIE = 8  # pt
-# 8 mm desde el borde inferior. La hoja mas apretada de la propuesta es la
-# seccion 01, que termina en un pie de nota y deja 17 mm libres; la cotizacion
-# estandar deja 46 mm. A 8 mm el pie no toca ninguna de las dos.
+# 8 mm desde el borde inferior. Las hojas de la propuesta reservan 14 mm de
+# margen abajo, asi que a 8 mm el pie cae en la banda y nunca toca el texto,
+# por largo que sea el recuadro; la cotizacion estandar deja 46 mm.
 BASE_PIE = 8 * 72 / 25.4
 VIOLETA_PIE = "#332158"
 # La portada es la unica hoja a sangre sobre violeta oscuro: ahi el violeta no
 # se leeria, asi que el pie va en el crema de la marca.
 CREMA_PIE = "#F2EBE2"
+
+# --- Volanta de cada seccion ----------------------------------------------
+# Se estampa con reportlab y no se escribe en la banda de encabezado: ahi el
+# texto depende de que wkhtmltopdf cargue la fuente web, y cuando no llega no
+# cae a la de respaldo sino que no dibuja nada. Con reportlab la fuente sale
+# del disco y la volanta no depende de la red.
+FUENTE_VOLANTA = "PrimateVolantaMontserrat"
+RUTA_FUENTE_VOLANTA = "web/static/fonts/google/Montserrat/Montserrat-Bold.ttf"
+TAMANO_VOLANTA = 12.3  # pt, como `.pp-kicker` en el CSS
+# Mismas medidas que tenia la volanta cuando se dibujaba en el cuerpo: 18 mm
+# desde la izquierda y la linea base a 17,8 mm del borde superior.
+IZQUIERDA_VOLANTA = 18 * 72 / 25.4
+BASE_VOLANTA = 17.8 * 72 / 25.4
+ESPACIADO_VOLANTA = 0.02 * TAMANO_VOLANTA  # `letter-spacing: .02em`
 
 
 def _sitio_de(compania):
@@ -108,17 +123,40 @@ class IrActionsReport(models.Model):
 
         portada -> páginas 01, 02 y 03 -> cotización estándar
 
+        La portada y el contenido son dos reportes y no uno porque usan
+        formatos de página distintos: la portada va a sangre y las páginas de
+        contenido necesitan margen arriba y abajo, que es donde wkhtmltopdf
+        dibuja la volanta y el pie de cada hoja.
+
         No hay contraportada: era una hoja con el patrón de la agencia y el
         sitio, sin nada más, y el sitio ahora va al pie de todas las hojas.
         """
+        idioma = orden._get_lang() or self.env.user.lang
         reporte = self.with_context(
-            lang=orden._get_lang() or self.env.user.lang,
+            lang=idioma,
             # Sin esto el navegador de wkhtmltopdf hereda el contexto del
             # reporte de venta y la propuesta sale con la firma repetida.
             sale_include_signature=False,
         )
-        frente = reporte._render_qweb_pdf(REPORTE_FRENTE, [orden.id])[0]
-        completo = merge_pdf([frente, self._apply_sheet_background(pdf_cotizacion)])
+        partes = [reporte._render_qweb_pdf(REPORTE_PORTADA, [orden.id])[0]]
+        volantas = [None]  # la portada no lleva volanta
+
+        # Con el idioma del cliente: la volanta que se estampa es la misma
+        # cadena traducida que arma las secciones.
+        for seccion in orden.with_context(lang=idioma)._get_proposal_sections():
+            if not seccion["boxes"]:
+                continue
+            pdf_seccion = reporte.with_context(
+                proposal_section_key=seccion["key"]
+            )._render_qweb_pdf(REPORTE_SECCION, [orden.id])[0]
+            partes.append(pdf_seccion)
+            volantas += [seccion["kicker"]] * len(
+                PdfReader(io.BytesIO(pdf_seccion)).pages
+            )
+
+        partes.append(self._apply_sheet_background(pdf_cotizacion))
+        completo = merge_pdf(partes)
+        completo = self._stamp_section_kickers(completo, volantas)
         return self._stamp_site_footer(completo, _sitio_de(orden.company_id))
 
     # ------------------------------------------------------------------
@@ -186,26 +224,76 @@ class IrActionsReport(models.Model):
         return salida.getvalue()
 
     # ------------------------------------------------------------------
-    # Pie de pagina con el sitio
+    # Volanta y pie estampados sobre el PDF ya armado
     # ------------------------------------------------------------------
 
-    def _get_footer_font(self):
-        """Montserrat para el pie, con Helvetica de respaldo.
+    def _get_font(self, nombre, ruta):
+        """Registra una Montserrat del core, con Helvetica de respaldo.
 
         Se registra una sola vez por proceso: ``registerFont`` es global de
         reportlab, no del documento.
         """
-        if FUENTE_PIE in pdfmetrics.getRegisteredFontNames():
-            return FUENTE_PIE
+        if nombre in pdfmetrics.getRegisteredFontNames():
+            return nombre
         try:
-            pdfmetrics.registerFont(TTFont(FUENTE_PIE, file_path(RUTA_FUENTE_PIE)))
-        except Exception:  # noqa: BLE001 - el pie sale igual con la de respaldo
+            pdfmetrics.registerFont(TTFont(nombre, file_path(ruta)))
+        except Exception:  # noqa: BLE001 - el texto sale igual con la de respaldo
             _logger.warning(
-                "No se pudo cargar %s para el pie de la propuesta; se usa %s.",
-                RUTA_FUENTE_PIE, FUENTE_PIE_ALTERNATIVA,
+                "No se pudo cargar %s para la propuesta; se usa %s.",
+                ruta, FUENTE_PIE_ALTERNATIVA,
             )
             return FUENTE_PIE_ALTERNATIVA
-        return FUENTE_PIE
+        return nombre
+
+    def _stamp_section_kickers(self, pdf_completo, volantas):
+        """Escribe la volanta de cada sección en la banda de arriba.
+
+        ``volantas`` trae un texto por hoja, o None en las que no llevan: la
+        portada y las de la cotización estándar. Las hojas que sobran, porque
+        la lista es más corta que el PDF, quedan sin volanta.
+
+        Va acá y no en el HTML de la banda porque en un documento de
+        encabezado wkhtmltopdf no espera a la fuente web y, si no llega, deja
+        el texto sin dibujar. La fuente de reportlab sale del disco.
+        """
+        if not any(volantas):
+            return pdf_completo
+        paginas = PdfReader(io.BytesIO(pdf_completo)).pages
+        if not paginas:
+            return pdf_completo
+
+        fuente = self._get_font(FUENTE_VOLANTA, RUTA_FUENTE_VOLANTA)
+        buffer = io.BytesIO()
+        lienzo = canvas.Canvas(buffer)
+        for indice, pagina in enumerate(paginas):
+            alto = float(pagina.mediabox.height)
+            lienzo.setPageSize((float(pagina.mediabox.width), alto))
+            texto = volantas[indice] if indice < len(volantas) else None
+            if texto:
+                lienzo.setFont(fuente, TAMANO_VOLANTA)
+                lienzo.setFillColor(HexColor(VIOLETA_PIE))
+                objeto = lienzo.beginText(IZQUIERDA_VOLANTA, alto - BASE_VOLANTA)
+                objeto.setCharSpace(ESPACIADO_VOLANTA)
+                objeto.textOut(texto)
+                lienzo.drawText(objeto)
+            lienzo.showPage()
+        lienzo.save()
+
+        return self._merge_stamp(pdf_completo, buffer.getvalue())
+
+    def _merge_stamp(self, pdf_completo, pdf_estampa):
+        """Mezcla un PDF de estampas, hoja a hoja, sobre el PDF ya armado."""
+        paginas = PdfReader(io.BytesIO(pdf_completo)).pages
+        estampas = PdfReader(io.BytesIO(pdf_estampa)).pages
+        escritor = PdfWriter()
+        for pagina, estampa in zip(paginas, estampas):
+            # Se mezcla la estampa sobre la hoja y no al reves: asi la hoja
+            # conserva sus anotaciones, que es donde viven los enlaces.
+            pagina.merge_page(estampa)
+            escritor.add_page(pagina)
+        salida = io.BytesIO()
+        escritor.write(salida)
+        return salida.getvalue()
 
     def _stamp_site_footer(self, pdf_completo, sitio):
         """Escribe el sitio al pie de todas las hojas del PDF ya armado.
@@ -223,7 +311,7 @@ class IrActionsReport(models.Model):
         if not paginas:
             return pdf_completo
 
-        fuente = self._get_footer_font()
+        fuente = self._get_font(FUENTE_PIE, RUTA_FUENTE_PIE)
         buffer_pie = io.BytesIO()
         lienzo = canvas.Canvas(buffer_pie)
         for indice, pagina in enumerate(paginas):
@@ -235,14 +323,4 @@ class IrActionsReport(models.Model):
             lienzo.showPage()
         lienzo.save()
 
-        pies = PdfReader(io.BytesIO(buffer_pie.getvalue())).pages
-        escritor = PdfWriter()
-        for pagina, pie in zip(paginas, pies):
-            # Se mezcla el pie sobre la hoja y no al reves: asi la hoja
-            # conserva sus anotaciones, que es donde viven los enlaces.
-            pagina.merge_page(pie)
-            escritor.add_page(pagina)
-
-        salida = io.BytesIO()
-        escritor.write(salida)
-        return salida.getvalue()
+        return self._merge_stamp(pdf_completo, buffer_pie.getvalue())
