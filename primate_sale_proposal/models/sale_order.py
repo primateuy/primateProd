@@ -233,6 +233,9 @@ class SaleOrder(models.Model):
             {
                 "key": "context",
                 "anchor": "proposal_context",
+                # Color de la hoja en el PDF. Lo lee el reporte para pintarlo
+                # por detras de cada pagina de la seccion.
+                "sheet_bg": None,
                 "kicker": _("01 - CONTEXTO Y OBJETIVOS"),
                 "title_top": _("UNA PROPUESTA QUE"),
                 "title_bottom": _("PARTE DE TU NEGOCIO"),
@@ -250,6 +253,7 @@ class SaleOrder(models.Model):
             {
                 "key": "scope",
                 "anchor": "proposal_scope",
+                "sheet_bg": "#F2EBE2",  # la 02 va sobre crema, como la plantilla
                 "kicker": _("02 - SOLUCIÓN Y ALCANCE"),
                 "title_top": _("COMO PENSAMOS"),
                 "title_bottom": _("ODOO PARA TU EMPRESA"),
@@ -268,6 +272,7 @@ class SaleOrder(models.Model):
             {
                 "key": "implementation",
                 "anchor": "proposal_implementation",
+                "sheet_bg": None,
                 "kicker": _("03 - IMPLEMENTACIÓN Y PRÓXIMOS PASOS"),
                 "title_top": _("UN PROYECTO QUE"),
                 "title_bottom": _("CONSTRUIMOS JUNTOS"),
