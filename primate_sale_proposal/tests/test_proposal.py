@@ -3,6 +3,8 @@
 
 import io
 
+from lxml import html
+
 from odoo.tests import tagged
 from odoo.tests.common import TransactionCase
 from odoo.tools.pdf import PdfReader, PdfWriter
@@ -195,11 +197,27 @@ class TestSaleProposal(TransactionCase):
     # resolver los assets y devuelve un PDF vacio. El HTML es lo que escribe
     # este modulo; que wkhtmltopdf lo imprima es responsabilidad de Odoo.
 
+    PORTADA = "primate_sale_proposal.action_report_proposal_cover"
+    SECCION = "primate_sale_proposal.action_report_proposal_section_page"
+    CLAVES = ("context", "scope", "implementation")
+    # xpath por clase, como el que usa Odoo para repartir cuerpos y bandas
+    CLASE = "//div[contains(concat(' ', normalize-space(@class), ' '), ' %s ')]"
+
+    def _render(self, reporte, orden, **contexto):
+        crudo = self.env["ir.actions.report"].with_context(
+            **contexto
+        )._render_qweb_html(reporte, [orden.id])[0]
+        return crudo.decode("utf-8") if isinstance(crudo, bytes) else str(crudo)
+
+    def _render_seccion(self, clave, orden):
+        """Una sola sección, que es como se renderiza para el PDF."""
+        return self._render(self.SECCION, orden, proposal_section_key=clave)
+
     def _render_front(self, orden):
-        html = self.env["ir.actions.report"]._render_qweb_html(
-            "primate_sale_proposal.action_report_proposal_front", [orden.id]
-        )[0]
-        return html.decode("utf-8") if isinstance(html, bytes) else str(html)
+        """Portada y las tres secciones, que es lo que se pega en el PDF."""
+        return self._render(self.PORTADA, orden) + "".join(
+            self._render_seccion(clave, orden) for clave in self.CLAVES
+        )
 
     def test_pdf_sin_propuesta_no_se_toca(self):
         """Con la propuesta apagada, el override no entra: PDF estándar."""
@@ -305,11 +323,88 @@ class TestSaleProposal(TransactionCase):
 
         self.assertIn("pp-cover", html, "Falta la portada")
         self.assertIn("portada_fondo.png", html)
-        self.assertIn("01 - CONTEXTO Y OBJETIVOS", html)
-        self.assertIn("02 - SOLUCIÓN Y ALCANCE", html)
-        self.assertIn("03 - IMPLEMENTACIÓN Y PRÓXIMOS PASOS", html)
+        # La volanta ya no esta en el HTML: se estampa sobre el PDF. Las
+        # secciones se reconocen por su titulo.
+        self.assertIn("PARTE DE TU NEGOCIO", html)
+        self.assertIn("ODOO PARA TU EMPRESA", html)
+        self.assertIn("CONSTRUIMOS JUNTOS", html)
         self.assertIn(
             self.partner.name, html, "La portada lleva el nombre del cliente"
+        )
+
+    def test_cada_seccion_trae_una_banda_y_un_cuerpo(self):
+        """Cada corrida es una sección: una banda arriba, una abajo, un cuerpo."""
+        self._add_line(self.app_contabilidad, "apps", "<p>Contabilidad.</p>")
+        self.order.proposal_phase_discovery = "<p>Relevamiento.</p>"
+
+        for clave in self.CLAVES:
+            arbol = html.fromstring(self._render_seccion(clave, self.order))
+            self.assertEqual(len(arbol.xpath(self.CLASE % "header")), 1, clave)
+            self.assertEqual(len(arbol.xpath(self.CLASE % "footer")), 1, clave)
+            self.assertEqual(len(arbol.xpath(self.CLASE % "article")), 1, clave)
+
+    def test_la_volanta_no_queda_dentro_del_cuerpo(self):
+        """La volanta no se dibuja en el cuerpo: se estampa después.
+
+        Repetida dentro del cuerpo con `table-header-group`, wkhtmltopdf la
+        dibujaba **encima** del texto cuando un recuadro era más alto que la
+        hoja, porque no sabe partir una fila de tabla.
+        """
+        self._add_line(self.app_contabilidad, "apps", "<p>Contabilidad.</p>")
+
+        crudo = self._render_seccion("scope", self.order)
+        arbol = html.fromstring(crudo)
+
+        self.assertFalse(
+            arbol.xpath("//table[contains(@class, 'pp-sheet')]//thead"),
+            "La hoja no puede traer thead: ahí vivía la volanta repetida",
+        )
+        self.assertNotIn("pp-kicker", crudo)
+
+    def test_la_banda_no_declara_fuentes_web(self):
+        """Sin `@font-face` en la banda.
+
+        En un documento de encabezado wkhtmltopdf no espera a que cargue la
+        fuente y, si no llega, no cae a la de respaldo: deja el texto sin
+        dibujar. Por eso la banda lleva solo color e imagen.
+        """
+        self._add_line(self.app_contabilidad, "apps", "<p>Contabilidad.</p>")
+
+        arbol = html.fromstring(self._render_seccion("scope", self.order))
+
+        banda = arbol.xpath(self.CLASE % "header")[0]
+        self.assertNotIn("@font-face", html.tostring(banda, encoding="unicode"))
+
+    def test_la_banda_se_pinta_del_color_de_la_seccion(self):
+        """El fondo va en `body`: el del cuerpo no pinta los márgenes."""
+        self._add_line(self.app_contabilidad, "apps", "<p>Contabilidad.</p>")
+
+        self.assertIn(
+            "body { background-color: #F2EBE2; }",
+            self._render_seccion("scope", self.order),
+        )
+
+    def test_la_portada_va_sin_bandas(self):
+        """La portada es a sangre: sin bandas, y con su propio formato."""
+        crudo = self._render(self.PORTADA, self.order)
+        arbol = html.fromstring(crudo)
+
+        self.assertFalse(arbol.xpath(self.CLASE % "header"))
+        self.assertFalse(arbol.xpath(self.CLASE % "footer"))
+        self.assertIn("pp-cover", crudo)
+
+        self.assertEqual(
+            self.env.ref(
+                "primate_sale_proposal.action_report_proposal_cover"
+            ).paperformat_id.margin_top,
+            0,
+        )
+        self.assertEqual(
+            self.env.ref(
+                "primate_sale_proposal.action_report_proposal_section_page"
+            ).paperformat_id.margin_top,
+            30,
+            "Sin margen arriba la volanta pisa el cuerpo",
         )
 
     def test_la_estimacion_no_aparece_en_el_pdf(self):
@@ -337,11 +432,12 @@ class TestSaleProposal(TransactionCase):
             "proposal_company": "<p>Solo contexto.</p>",
         })
 
-        html = self._render_front(orden)
-
-        self.assertIn("01 - CONTEXTO Y OBJETIVOS", html)
-        self.assertNotIn("02 - SOLUCIÓN Y ALCANCE", html)
-        self.assertNotIn("03 - IMPLEMENTACIÓN Y PRÓXIMOS PASOS", html)
+        self.assertIn("PARTE DE TU NEGOCIO", self._render_seccion("context", orden))
+        for clave in ("scope", "implementation"):
+            self.assertNotIn(
+                "pp-sheet", self._render_seccion(clave, orden),
+                "La sección %s no tiene contenido: no genera página" % clave,
+            )
 
     def test_articulo_tiene_url_absoluta_con_token(self):
         """El enlace del artículo sirve desde el papel."""
@@ -410,6 +506,45 @@ class TestSaleProposal(TransactionCase):
     # ------------------------------------------------------------------
     # Pie de pagina con el sitio
     # ------------------------------------------------------------------
+
+    def test_volanta_se_estampa_en_las_hojas_de_su_seccion(self):
+        """Cada hoja recibe la volanta de la sección a la que pertenece."""
+        original = self._pdf_de_prueba(paginas=4)
+        volantas = [None, "01 - CONTEXTO", "01 - CONTEXTO", "02 - ALCANCE"]
+
+        estampado = self.env["ir.actions.report"]._stamp_section_kickers(
+            original, volantas
+        )
+
+        lector = PdfReader(io.BytesIO(estampado))
+        self.assertEqual(len(lector.pages), 4, "No tiene que cambiar el paginado.")
+        textos = [(p.extract_text() or "") for p in lector.pages]
+        self.assertNotIn("CONTEXTO", textos[0], "La portada va sin volanta")
+        self.assertIn("01 - CONTEXTO", textos[1])
+        self.assertIn("01 - CONTEXTO", textos[2])
+        self.assertIn("02 - ALCANCE", textos[3])
+
+    def test_volanta_de_mas_no_rompe_el_pdf(self):
+        """Más hojas que volantas: las que sobran quedan sin estampar."""
+        original = self._pdf_de_prueba(paginas=3)
+
+        estampado = self.env["ir.actions.report"]._stamp_section_kickers(
+            original, [None, "01 - CONTEXTO"]
+        )
+
+        lector = PdfReader(io.BytesIO(estampado))
+        self.assertEqual(len(lector.pages), 3)
+        self.assertNotIn("CONTEXTO", lector.pages[2].extract_text() or "")
+
+    def test_sin_volantas_el_pdf_vuelve_igual(self):
+        """Si ninguna hoja lleva volanta no hay nada que estampar."""
+        original = self._pdf_de_prueba(paginas=2)
+        self.assertEqual(
+            self.env["ir.actions.report"]._stamp_section_kickers(
+                original, [None, None]
+            ),
+            original,
+        )
 
     def test_pie_en_todas_las_hojas(self):
         """El sitio se estampa en cada hoja, sin agregar ni quitar ninguna.

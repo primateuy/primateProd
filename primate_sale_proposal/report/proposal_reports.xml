@@ -2,18 +2,35 @@
 <odoo>
 
     <!--
-        Este reporte no se imprime suelto desde la interfaz: existe para que el
-        override de _render_qweb_pdf_prepare_streams lo renderice y lo pegue
-        delante de la cotizacion estandar. Por eso no tiene binding_model_id.
+        Estos reportes no se imprimen sueltos desde la interfaz: existen para
+        que el override de _render_qweb_pdf_prepare_streams los renderice y los
+        pegue delante de la cotizacion estandar. Por eso no tienen
+        binding_model_id.
+
+        Son dos y no uno porque usan formatos de pagina distintos: la portada
+        va a sangre, sin margenes, y las paginas de contenido necesitan margen
+        arriba y abajo para la volanta y el pie.
+
+        El de contenido se renderiza una vez por seccion, con la clave en el
+        contexto `proposal_section_key`.
     -->
 
-    <record id="action_report_proposal_front" model="ir.actions.report">
-        <field name="name">Propuesta — portada y contenido</field>
+    <record id="action_report_proposal_cover" model="ir.actions.report">
+        <field name="name">Propuesta — portada</field>
         <field name="model">sale.order</field>
         <field name="report_type">qweb-pdf</field>
-        <field name="report_name">primate_sale_proposal.report_proposal_front</field>
-        <field name="report_file">primate_sale_proposal.report_proposal_front</field>
+        <field name="report_name">primate_sale_proposal.report_proposal_cover</field>
+        <field name="report_file">primate_sale_proposal.report_proposal_cover</field>
         <field name="paperformat_id" ref="paperformat_proposal"/>
+    </record>
+
+    <record id="action_report_proposal_section_page" model="ir.actions.report">
+        <field name="name">Propuesta — página de contenido</field>
+        <field name="model">sale.order</field>
+        <field name="report_type">qweb-pdf</field>
+        <field name="report_name">primate_sale_proposal.report_proposal_section_page</field>
+        <field name="report_file">primate_sale_proposal.report_proposal_section_page</field>
+        <field name="paperformat_id" ref="paperformat_proposal_section"/>
     </record>
 
 </odoo>
