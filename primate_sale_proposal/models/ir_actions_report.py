@@ -149,6 +149,9 @@ class IrActionsReport(models.Model):
             pdf_seccion = reporte.with_context(
                 proposal_section_key=seccion["key"]
             )._render_qweb_pdf(REPORTE_SECCION, [orden.id])[0]
+            pdf_seccion = self._apply_section_background(
+                pdf_seccion, seccion["sheet_bg"]
+            )
             partes.append(pdf_seccion)
             volantas += [seccion["kicker"]] * len(
                 PdfReader(io.BytesIO(pdf_seccion)).pages
@@ -215,6 +218,48 @@ class IrActionsReport(models.Model):
             hoja.merge_page(pagina)
             # merge_page no copia las anotaciones, que es donde viven los
             # enlaces de la cotizacion.
+            anotaciones = pagina.get("/Annots")
+            if anotaciones:
+                hoja[NameObject("/Annots")] = anotaciones
+
+        salida = io.BytesIO()
+        escritor.write(salida)
+        return salida.getvalue()
+
+    def _apply_section_background(self, pdf_seccion, color):
+        """Pinta el color de la seccion por detras de cada hoja.
+
+        wkhtmltopdf dibuja el fondo del cuerpo solo hasta donde llega el
+        texto: en la ultima hoja de cada seccion quedaba una franja blanca
+        debajo del ultimo recuadro, y las bandas de margen tampoco se
+        pintaban. Pintarlo aca cubre la hoja entera, a sangre.
+        """
+        if not color:
+            return pdf_seccion
+        paginas = PdfReader(io.BytesIO(pdf_seccion)).pages
+        if not paginas:
+            return pdf_seccion
+
+        buffer = io.BytesIO()
+        lienzo = canvas.Canvas(buffer)
+        for pagina in paginas:
+            ancho = float(pagina.mediabox.width)
+            alto = float(pagina.mediabox.height)
+            lienzo.setPageSize((ancho, alto))
+            lienzo.setFillColor(HexColor(color))
+            lienzo.rect(0, 0, ancho, alto, stroke=0, fill=1)
+            lienzo.showPage()
+        lienzo.save()
+
+        fondos = PdfReader(io.BytesIO(buffer.getvalue())).pages
+        escritor = PdfWriter()
+        for pagina, fondo in zip(paginas, fondos):
+            hoja = escritor.add_blank_page(
+                width=float(pagina.mediabox.width),
+                height=float(pagina.mediabox.height),
+            )
+            hoja.merge_page(fondo)
+            hoja.merge_page(pagina)
             anotaciones = pagina.get("/Annots")
             if anotaciones:
                 hoja[NameObject("/Annots")] = anotaciones
